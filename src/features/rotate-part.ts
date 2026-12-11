@@ -6,6 +6,7 @@ import {Canvas} from "../state/Canvas";
 import {DotState} from "../state/DotState";
 import {HistoryState} from "../state/HistoryState";
 import {SelectionState} from "../state/SelectionState";
+import {LineState} from "../state/LineState";
 import {Rotation, ToolState} from "../state/ToolState";
 import type {Part} from "../interfaces/placed-part.interface";
 import type {PlacedStandardComponent} from "./standard-components/placed-standard-component";
@@ -56,12 +57,21 @@ export function rotateSelectedPart() {
   }
 }
 
+// Whether a wire end sits on one of the part's pins. A turned part takes its leads with it while a
+// wire soldered to a lead stays at its hole, so turning it would leave the wiring looking broken;
+// Rotate Z is offered only while nothing is wired to the part.
+export function hasWiredPins(part: Part): boolean {
+  const pins = part.getPinPositions();
+  return LineState.lines.some(line => [line.start, line.end].some(end =>
+    pins.some(pin => Math.abs(pin.x - end.x) < 1 && Math.abs(pin.y - end.y) < 1)));
+}
+
 // The selection's Rotate Z: a part off the board turns a quarter turn about the board's Z axis, in
 // the 3D view (the same 0, 90, 180, 270 the flat Rotate steps through). One undoable `rotate`.
 export function rotateSelectedPartZ() {
   if (SelectionState.isMany) return;
   const part = SelectionState.part;
-  if (!part || part.kind === "standard-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
+  if (!part || part.kind !== "advanced-component" || !ViewState.board3d || !isOffBoardPart(part) || hasWiredPins(part)) return;
   const roll = part.lean?.[1] ?? 0;
   // Steps from where it is now, rounded to the nearest quarter turn.
   const next = ((Math.round(roll / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;

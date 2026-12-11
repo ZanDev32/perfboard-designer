@@ -93,11 +93,13 @@ export function boardParts(project: Pick<ProjectFile, "placedIcs" | "placedStand
 }
 
 /** Builds one part where its entry puts it. */
-export function buildPart(kit: SceneKit, part: BoardPart, label = part.entry.ref): Object3D | null {
+// `allowLean` is false for a part with a wire end on one of its pins: its leads must stay where they
+// are soldered, so a saved lean is not drawn (the editor's Rotate Z hides on such a part too).
+export function buildPart(kit: SceneKit, part: BoardPart, label = part.entry.ref, allowLean = true): Object3D | null {
   const built = part.kind === "ic" ? buildIc(kit, viewerIc(part.entry, label))
     : part.kind === "standard-component" ? buildStandardPart(kit, viewerStandardPart(part.entry, label))
       : buildAdvancedPart(kit, viewerAdvancedPart(part.entry, label));
-  const lean = part.kind === "standard-component" ? undefined : part.entry.lean;
+  const lean = allowLean && part.kind !== "standard-component" ? part.entry.lean : undefined;
   return built && leanPart(built, lean);
 }
 
@@ -146,6 +148,8 @@ export class BoardModel {
   // The board's own size in drawing px: solder joints are only in its holes, not on the pins of parts
   // off it (src/project-file/off-board.ts), where a wire is soldered to a pin in the air.
   private boardPx = {width: 0, height: 0};
+  // Refs of parts with a wire end on one of their pins (update()).
+  private wiredRefs = new Set<string>();
   // The female headers' sockets, which a part plugs into (src/project-file/plugged-parts.ts).
   private sockets: HeaderSockets = {headers: new Set(), socket: new Map(), users: new Map()};
 
@@ -201,9 +205,19 @@ export class BoardModel {
   }
 
   private updateParts(project: ProjectFile): boolean {
-    const wanted = boardParts(project).map(part => ({part, ...partLook(part), identity: identityOf(part)}));
     const offBoard = offBoardRefs(project);
     const pins = partPins(project);
+    // Parts with a wire end on a pin: their leads stay soldered where they are, so they don't lean.
+    const pinRefs = new Map<string, string>();
+    for (const part of pins) for (const pin of part.pins) pinRefs.set(`${pin.at[0]},${pin.at[1]}`, part.ref);
+    this.wiredRefs = new Set(project.wires.flatMap(wire => [wire.from, wire.to]
+      .map(([c, r]) => pinRefs.get(`${c},${r}`)).filter((ref): ref is string => !!ref)));
+    // Wired is part of the look, so a part rebuilt flat when a wire lands on it, and leaning again
+    // when the last one goes.
+    const wanted = boardParts(project).map(part => {
+      const look = partLook(part);
+      return {part, key: look.key + (this.wiredRefs.has(part.entry.ref) ? ":wired" : ""), at: look.at, identity: identityOf(part)};
+    });
     this.sockets = headerSockets(project, pins);
     const plugged = pluggedParts(project, pins);
     const unused = new Set(this.parts);
@@ -232,7 +246,7 @@ export class BoardModel {
     for (const want of wanted) {
       let model = placed.get(want);
       if (!model) {
-        const {built, holes} = this.kit.capture(() => buildPart(this.kit, want.part, labelOf(want.part.entry.ref)));
+        const {built, holes} = this.kit.capture(() => buildPart(this.kit, want.part, labelOf(want.part.entry.ref), !this.wiredRefs.has(want.part.entry.ref)));
         const holder = new Group();
         if (built) holder.add(built);
         castShadows(holder);
