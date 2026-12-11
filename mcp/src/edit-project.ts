@@ -337,6 +337,11 @@ function updatePart(project: ProjectFile, op: Op<"update_part">, placed: Set<str
       said.push(`turned to ${op.rotation}°`);
     }
     if (op.lean !== undefined) {
+      // Only a part off the board leans: it's case-mounted, held by its wires rather than its pins.
+      const pins = partPins(project).find(p => p.ref === found.entry.ref)?.pins ?? [];
+      if (!pins.length || pins.some(pin => isOnBoard(project.board, pin.at))) {
+        throw new OpError("`lean` is for a part off the board, such as a pot, a jack or a switch mounted on the case: a part on the board sits on its pins, so it can't lean. Move it off the board first (the board needs `offBoardSpace`).");
+      }
       const lean = [Math.round(Math.max(-180, Math.min(180, op.lean[0]))), Math.round(Math.max(-180, Math.min(180, op.lean[1])))] as [number, number];
       if (lean[0] || lean[1]) e.lean = lean;
       else delete e.lean;

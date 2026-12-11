@@ -1659,14 +1659,15 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   (`camera-rig.ts`: turn round a target, pan keeping the grabbed point under the pointer, zoom toward
   the pointer, presets fitted to the model's real bounds). It answers `pick(x, y)`: the board's face
   under the pointer and the part or wire in front, with whether a lead or a pin was hit.
-- **Tilting a part.** A fixed-pin part or a chip may lean: `SavedIc.lean` and
+- **Tilting a case-mounted part.** A part off the board may lean: `SavedIc.lean` and
   `SavedAdvancedComponent.lean` hold [pitch, roll] in degrees, an optional field older readers skip,
-  so it never raises a file's version. `buildPart()` (`board-model.ts`) wraps the model in a pivot at
-  its middle at board level (`leanPart()`), so it leans where it stands; its pins stay in their
-  holes, which is why a two-lead part, whose leads bend, carries none. With the 3D board showing and
-  one part selected, <kbd>[</kbd> and <kbd>]</kbd> pitch it and <kbd>,</kbd> and <kbd>.</kbd> roll it
-  15° (`setPartLean()`, one undoable `rotate` with the lean in its snapshot); the MCP's `update_part`
-  sets the same field.
+  so it never raises a file's version. Only off-board parts have one, because a case-mounted part is
+  held by its wires and can face a case wall, while a part on the board sits on its pins; the editor's
+  keys and the MCP's `update_part` refuse a part on the board. `buildPart()` (`board-model.ts`) wraps
+  the model in a pivot at its middle at board level (`leanPart()`), so it leans where it stands. With
+  the 3D board showing and one off-board part selected, <kbd>[</kbd> and <kbd>]</kbd> pitch it and
+  <kbd>,</kbd> and <kbd>.</kbd> roll it 15° (`setPartLean()`, one undoable `rotate` with the lean in
+  its snapshot).
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's
   seen: a part's body maps to a point inside its outline clear of its pins (Select picks it up,

@@ -16,6 +16,7 @@ import {canCopy, copySelection, cutSelection, duplicateSelection, hasCopy, paste
 import {setPartLean} from "./part-rotation";
 import {SelectionState} from "../state/SelectionState";
 import {redrawCanvas} from "./draw-canvas";
+import {isOffBoardPart} from "./off-board";
 import {selectEverything} from "./board-selection";
 import {setActiveTool} from "./active-tool";
 import {canNudge, nudgeSelection} from "./nudge-selection";
@@ -52,11 +53,15 @@ export function registerEditorShortcuts() {
   add("-", "Zoom out.", zoomOut);
   add("0", "Fit the whole board on screen.", () => fitBoard(true));
   add("r", "Rotate the selected part, or the one being placed.", rotateSelectedPart);
-  // Tilting only means something in the 3D view, where a part's body can lean off the board.
-  const tiltable = () => ViewState.board3d && !SelectionState.isMany && !!SelectionState.part && SelectionState.part.kind !== "standard-component";
+  // Only a part off the board tilts: it's case-mounted, so its body really can face a case wall or
+  // lean where it's held. A part on the board sits on its pins.
+  const tiltable = () => {
+    const part = SelectionState.part;
+    return ViewState.board3d && !SelectionState.isMany && !!part && part.kind !== "standard-component" && isOffBoardPart(part);
+  };
   const tilt = (pitch: number, roll: number) => {
     const part = SelectionState.part;
-    if (!part || part.kind === "standard-component") return;
+    if (!part || part.kind === "standard-component" || !isOffBoardPart(part)) return;
     const [p, r] = part.lean ?? [0, 0];
     // Keep each angle readable: a full turn back to flat is the same look.
     const wrap = (n: number) => ((n + 180) % 360 + 360) % 360 - 180;
