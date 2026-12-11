@@ -49,6 +49,13 @@ export interface AdvancedComponentDefinition {
   // skipped holes of a full-size potentiometer's wider leg spacing). Drawn dimmed, never
   // returned by getPinPositions.
   shadedOffsets?: PinOffset[];
+  // Fine-pitch pads drawn on the part, in grid units: fractions are the point, since a 2.0 mm pitch
+  // is 0.7874 of a hole. Each is drawn with a fan-out trace to the pin of the same index, so an
+  // adapter shows the module's real pad pitch while the board only ever sees 2.54 mm holes. Pads
+  // are not pins: they never appear in the nets, hold no wire and aren't hit-tested.
+  pads?: PinOffset[];
+  // A pad's diameter, in grid units (default 0.35, about 0.9 mm).
+  padDiameter?: number;
   // Closed polygon (grid units, unrotated) tracing the body's outline for parts whose
   // physical package isn't just a box around its pins. Rotates along with the pins.
   // Falls back to a padded rectangle around the pins when omitted.
@@ -1205,6 +1212,12 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
       ...Array.from({length: 10}, () => LABEL_BELOW_PINS),
     ],
     noIcon: true, bodyColor: "#1d4ed8", wiresUnder: true,
+    // The module's own 2.0 mm side, drawn at true pitch: two rows of ten, centred on the board.
+    pads: [
+      ...Array.from({length: 10}, (_, i) => ({dx: 0.9567 + i * (2 / 2.54), dy: 0.1})),
+      ...Array.from({length: 10}, (_, i) => ({dx: 0.9567 + i * (2 / 2.54), dy: 0.8874})),
+    ],
+    padDiameter: 0.4,
     ...moduleBoard(-0.45, -0.6, 9.45, 1.6)
   },
 ];

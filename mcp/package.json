@@ -24,7 +24,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "bun run build",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "inspect": "npx @modelcontextprotocol/inspector node dist/server.js",

@@ -34,6 +34,10 @@ const PIN_LABEL_OFFSET = {dx: 0, dy: -0.35};
 // Deliberately close to the artwork so a missing icon degrades rather than breaks the drawing.
 const TILE_BODY_COLOR = "#1f1f26";
 const TILE_PAD_COLOR = "#e8d296";
+// A fine-pitch pad and the trace fanning it out to its pin, on a part that draws its own pads.
+const FINE_PAD_COLOR = "#d8b25e";
+const FINE_PAD_TRACE = "#b08a3c";
+const DEFAULT_PAD_DIAMETER = 0.35;
 const TILE_PAD_RADIUS_RATIO = 0.13;
 const LABEL_GAP = 3;
 
@@ -123,6 +127,17 @@ function iconBox(painter: Painter, g: AdvancedGeometry, rect: Rect, quarterTurne
   return {w: side, h: side};
 }
 
+// The pads a definition draws at a pitch finer than the board's (a 2.0 mm castellated module on its
+// adapter): the trace from each pad to the pin of the same index, then the pad itself. Not pins.
+function drawPads(painter: Painter, g: AdvancedGeometry) {
+  if (!g.pads.length) return;
+  const radius = (g.def.padDiameter ?? DEFAULT_PAD_DIAMETER) / 2 * GRID_PITCH_PX;
+  if (g.pads.length === g.pins.length) {
+    g.pads.forEach((pad, i) => painter.line([pad, g.pins[i]], {paint: FINE_PAD_TRACE, width: 2}));
+  }
+  for (const pad of g.pads) painter.circle(pad.x, pad.y, radius, {fill: FINE_PAD_COLOR, stroke: {paint: FINE_PAD_TRACE, width: 1}});
+}
+
 function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look: PartLook) {
   const {def} = g;
   // Shaded (covered-but-unconnected) holes, drawn dimmer and underneath the real pin markers.
@@ -162,6 +177,7 @@ function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look:
     });
   }
 
+  drawPads(painter, g);
   if (skipBody && look.selected) drawBodyShape(painter, g, {stroke: {paint: SELECTION_COLOR, width: 3}});
 
   // Pin number labels, drawn last so they stay legible over the body and icon.

@@ -44,8 +44,8 @@ as the command:
 
 ```bash
 cd mcp
-npm install
-npm run build
+bun install
+bun run build
 ```
 
 Links open the public editor, https://perfboarddesigner.com/app/. To point them at another copy (a
@@ -186,7 +186,7 @@ There's no sign-in or rate limit yet: anyone can store projects.
 The listing is public and requires no token. Deploy from `mcp/`:
 
 ```bash
-npm run worker:deploy
+bun run worker:deploy
 ```
 
 Then query it:
@@ -207,18 +207,18 @@ projects from before this index was deployed appear when saved again or read fro
 object (an edge-cache hit does not reach storage). This is not a complete historical inventory:
 there was no central index before. Temporary MCP working projects are not included.
 
-For local use, run `npm run worker:dev` and query `http://localhost:8787/projects`.
+For local use, run `bun run worker:dev` and query `http://localhost:8787/projects`.
 
 Try it locally (at http://localhost:8787/mcp):
 
 ```bash
-npm run worker:dev
+bun run worker:dev
 ```
 
 Publish it to your Cloudflare account (`npx wrangler login` once first):
 
 ```bash
-npm run worker:deploy
+bun run worker:deploy
 ```
 
 Both build first; `worker:dev` serves stored projects at http://localhost:8787 too. `wrangler.toml`
@@ -246,7 +246,7 @@ DNS TXT record on the apex domain holding a public key.
    both at the top and in its npm package entry.
 2. `npm publish` (it builds first; npm asks for 2FA). Wait until `npm view perfboard-designer-mcp
    version` shows the new version.
-3. Deploy the Worker if the server changed: `npm run worker:deploy`.
+3. Deploy the Worker if the server changed: `bun run worker:deploy`.
 4. Publish to the registry with [`mcp-publisher`](https://github.com/modelcontextprotocol/registry/releases):
    `mcp-publisher validate`, then `mcp-publisher login dns --domain perfboarddesigner.com
    --private-key "$PRIVATE_KEY"` and `mcp-publisher publish`, run in `mcp/`.
@@ -287,7 +287,7 @@ that imports from `../src/`: the project file reader, share-link code, pin posit
 (`nets.ts`), wire crossings (`wire-crossings.ts`) and the autorouter (`autoroute/`) in `../src/project-file/`, the part
 definitions and part geometry in `../src/parts/`, and the board renderer (`../src/board-render/`)
 for pictures of a board. That way it always agrees with the editor about the format, the parts and what's
-connected. The editor never imports anything from here. `npm run build` bundles that code and the MCP SDK into
+connected. The editor never imports anything from here. `bun run build` bundles that code and the MCP SDK into
 a single `dist/server.js` (and `dist/worker.js` for Cloudflare) with no runtime dependencies,
 and bakes in the docs and examples it serves, the part icons its pictures embed and
 `show_board`'s page (`board-view/view.html` with `view.ts` bundled for the browser into it). PNG pictures
@@ -298,12 +298,12 @@ says how to remake them).
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Bundle `dist/server.js` and `dist/worker.js` |
-| `npm run typecheck` | Type-check the server and the editor code it imports |
-| `npm run worker:dev` | Run the Cloudflare Worker locally, at http://localhost:8787/mcp |
-| `npm run worker:deploy` | Publish the Worker to Cloudflare |
+| `bun run build` | Bundle `dist/server.js` and `dist/worker.js` |
+| `bun run typecheck` | Type-check the server and the editor code it imports |
+| `bun run worker:dev` | Run the Cloudflare Worker locally, at http://localhost:8787/mcp |
+| `bun run worker:deploy` | Publish the Worker to Cloudflare |
 | `npm version patch`, then `npm publish` | Release a new version to npm (`prepublishOnly` builds first; npm asks for 2FA) |
-| `npm run inspect` | Open the server in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) to try the tools by hand |
+| `bun run inspect` | Open the server in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) to try the tools by hand |
 
 ### Requirements and component identities
 

@@ -12,11 +12,12 @@ are all welcome.
 
 ## Run it
 
-You need Node.js 16 or newer (22 or newer for the MCP server in `mcp/`).
+You need Bun 1.4 or newer. The MCP server in `mcp/` still targets Node 22+ for the agents
+that run it from the npm registry.
 
 ```bash
-npm install
-npm run start     # http://localhost:3000/app/ is the editor
+bun install
+bun run start     # http://localhost:3000/app/ is the editor
 ```
 
 ## Before you open a pull request
@@ -25,7 +26,7 @@ npm run start     # http://localhost:3000/app/ is the editor
   editor is built and where new code goes.
 - **Check it in the browser.** There are no automated tests yet. [docs/testing-with-agents.md](docs/testing-with-agents.md) shows how to open a known
   board and read back what the editor holds.
-- **Run `npm run lint` and `npm run build`.** Both must pass. Lint also enforces which folders may
+- **Run `bun run lint` and `bun run build`.** Both must pass. Lint also enforces which folders may
   import which. If it stops an import, move the code to the right place rather than silencing it.
 - **Update the user guide** (`guide/index.html`) if your change alters how something is used: a
   tool, shortcut, menu or panel.

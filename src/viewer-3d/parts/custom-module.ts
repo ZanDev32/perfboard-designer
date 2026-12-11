@@ -31,6 +31,12 @@ export function buildCustomModule(kit: SceneKit, def: AdvancedComponentDefinitio
     group.add(joint);
   }
 
+  // Pads the part draws at a finer pitch than the board's: flat copper on its board.
+  for (const {dx, dy} of def.pads ?? []) {
+    const size = (def.padDiameter ?? 0.35) * PITCH;
+    group.add(kit.box(size, 0.12, size, gold, new Vector3(dx * PITCH, boardTop + 0.06, dy * PITCH)));
+  }
+
   const bounds = bodyBounds(def);
   group.add(kit.box(bounds.width, BOARD_THICKNESS, bounds.depth, board, new Vector3(bounds.centerX, boardBottom + BOARD_THICKNESS / 2, bounds.centerZ)));
   const labelWidth = Math.max(2, bounds.width * 0.8);

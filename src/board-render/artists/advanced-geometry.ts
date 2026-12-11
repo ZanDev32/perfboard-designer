@@ -20,6 +20,8 @@ export interface AdvancedGeometry {
   pins: Point[];
   // Holes the body covers that aren't pins, drawn dimmed.
   shaded: Point[];
+  // Fine-pitch pads a definition draws (they join nothing), in drawing px.
+  pads: Point[];
   // The body's outline polygon; empty when the body is just the padded box around the pins.
   outline: Point[];
   // Where the icon (or its stand-in label) is centred.
@@ -50,6 +52,7 @@ export function advancedPartGeometry(
     def,
     pins: shape.pins.map(toPx),
     shaded: shape.covered.map(toPx),
+    pads: shape.pads.map(toPx),
     outline: shape.outline.map(toPx),
     iconAnchor: toPx(shape.iconAnchor),
     bodyRect: {x: gridToPx(left), y: gridToPx(top), w: (right - left) * GRID_PITCH_PX, h: (bottom - top) * GRID_PITCH_PX},

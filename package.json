@@ -9,15 +9,15 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "tsc && node tools/learn-share-links.mjs --check && vite build",
+    "build": "tsc && bun tools/learn-share-links.mjs --check && vite build",
     "typecheck": "tsc",
-    "learn-links": "node tools/learn-share-links.mjs",
+    "learn-links": "bun tools/learn-share-links.mjs",
     "serve": "vite preview",
     "lint": "eslint ./src --ext .ts,.tsx",
     "format": "prettier --write \"./**\"",
     "format:check": "prettier --check \"./**\"",
-    "predeploy": "npm run build",
-    "deploy": "npm run build && gh-pages -d dist"
+    "predeploy": "bun run build",
+    "deploy": "bun run build && gh-pages -d dist"
   },
   "license": "ISC",
   "dependencies": {

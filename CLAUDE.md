@@ -9,16 +9,19 @@ laying out components and wires on a virtual perfboard grid. Built with Vite.
 
 ## Commands
 
+The toolchain is Bun, 1.4 or newer. The MCP package in `mcp/` still targets Node 22+ for agents
+that run it from the npm registry.
+
 ```bash
-npm install          # install deps
-npm run start        # dev server (vite) — http://localhost:3000 (landing), /app/ is the editor
-npm run build         # production build to dist/ (fails if learn/'s example links are stale)
-npm run learn-links   # rewrite learn/'s example share links from examples/*.json
-npm run serve         # preview the production build
-npm run lint          # eslint ./src --ext .ts
-npm run format         # prettier --write "./**"
-npm run format:check   # prettier --check "./**"
-npm run deploy         # build + publish dist/ to GitHub Pages (gh-pages)
+bun install          # install deps
+bun run start         # dev server (vite) — http://localhost:3000 (landing), /app/ is the editor
+bun run build         # production build to dist/ (fails if learn/'s example links are stale)
+bun run learn-links   # rewrite learn/'s example share links from examples/*.json
+bun run serve         # preview the production build
+bun run lint          # eslint ./src --ext .ts
+bun run format         # prettier --write "./**"
+bun run format:check   # prettier --check "./**"
+bun run deploy         # build + publish dist/ to GitHub Pages (gh-pages)
 ```
 
 There is no test suite/framework in this repo (no test script, no test runner in
@@ -136,7 +139,7 @@ after them on the dev server, so a rule there changing a shared class names that
   with `<img>` and alt text so search engines index them (Google Images skips inline SVG). Each
   article has a visible byline and update date to match its structured data. Their example boards
   open on `view/` by share link: copies of `examples/*-555-blinker.json` that
-  `tools/learn-share-links.mjs` (`npm run learn-links`) rewrites from those files, and `npm run
+  `tools/learn-share-links.mjs` (`bun run learn-links`) rewrites from those files, and `npm run
   build` refuses to build while one is stale. The series is a build-along: the 555 blinker is planned, wired,
   soldered and tested (with the readings to expect) across the articles, its parts list on the index,
   and all of it on one project page (`learn/555-led-blinker/`: the schematic, how it works, every
@@ -502,7 +505,7 @@ turned (`transposedPinNames()`). Rails and polarity go by a part's own marks (`p
 `pin-names`) and by the MCP server's `update_part` `pinNames`. Only the placed part is renamed.
 
 **Part geometry** is worked out once, in grid units, in `src/parts/part-geometry.ts`:
-`advancedPartShape()` (a fixed-pin part's pins, covered holes, outline, icon anchor, body box),
+`advancedPartShape()` (a fixed-pin part's pins, covered holes, the fine-pitch `pads` it draws, outline, icon anchor, body box),
 `advancedPinOffsets()` (its pins before rotation) and `icPins()` (a chip's pins in DIP order, with
 their side). Everything uses it — `src/project-file/pin-positions.ts` (nets, MCP),
 `src/board-render/artists/advanced-geometry.ts` (the same in drawing px, for the drawing and
@@ -581,7 +584,7 @@ old files must keep opening. `examples/*.json` are mostly v1 files and double as
 fixtures; the two `*-555-blinker.json` (v9 and v3) are the MCP server's examples, the editor's
 "Open an example" and the learn/ articles' worked examples, laid out, wired, soldered and tested
 as those articles say, so keep them free of mistakes and tidy (no warnings, no unconnected pins),
-and change the articles with them (`npm run learn-links` updates the articles' links to them).
+and change the articles with them (`bun run learn-links` updates the articles' links to them).
 
 **MCP server** (`mcp/`): a separate npm package (`perfboard-designer-mcp`, own `package.json`, Node
 22+, stdio) that lets AI agents design boards. **It depends on the editor, never the other way
@@ -591,7 +594,7 @@ Worker serves), and inside `mcp/` only `mcp/src/editor.ts` imports the
 editor's source — every other server file takes editor code from it, so the whole dependency is
 listed in one place. Layout: `create-server.ts` only wires things up, for two entry points:
 `server.ts` (stdio) and `worker.ts` (Cloudflare Workers, stateless Streamable HTTP at `/mcp`,
-`mcp/wrangler.toml`; `npm run worker:dev` / `worker:deploy`), so tool code must not use Node
+`mcp/wrangler.toml`; `bun run worker:dev` / `worker:deploy`), so tool code must not use Node
 APIs; the tools live in `mcp/src/tools/`
 by group (`catalog-tools.ts`: list/get parts; `project-tools.ts`: new/edit/get project;
 `board-tools.ts`: validate, nets, pin positions, render; `share-link-tools.ts`;
@@ -681,7 +684,7 @@ served as `perfboard://docs/guide`), keeping the two in step. Example projects
 resources; keep them valid with their `expectNets`. Through `editor.ts` it uses the editor's pure
 code (`src/parts/`, `src/project-file/`, `src/board-render/`),
 which esbuild bundles with the SDK into
-`mcp/dist/server.js` and `mcp/dist/worker.js` (`cd mcp && npm run build`; `npm run typecheck` uses its own newer TypeScript).
+`mcp/dist/server.js` and `mcp/dist/worker.js` (`cd mcp && bun run build`; `bun run typecheck` uses its own newer TypeScript).
 So those modules must stay free of DOM and editor state, and anything they import too. Facts the
 server tells agents belong in the definitions (e.g. `leadLabels`, which lead of a polarized part is
 which), not in `mcp/`. Pin positions from a project file (`src/project-file/pin-positions.ts`, shared with the nets)

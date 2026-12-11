@@ -226,13 +226,13 @@ the github.io subfolder `/perfboard-designer/`. Only SEO tags (canonical, og:*, 
 404 page use absolute or root-based URLs.
 
 ```bash
-npm install          # dependencies
-npm run start        # dev server: http://localhost:3000 (landing), /app/ is the editor
-npm run build        # production build to dist/ (stops if learn/'s example links are stale)
-npm run learn-links  # rewrite learn/'s example share links from examples/*.json
-npm run lint         # eslint ./src
-npm run format       # prettier
-npm run deploy       # build + publish to GitHub Pages
+bun install          # dependencies
+bun run start        # dev server: http://localhost:3000 (landing), /app/ is the editor
+bun run build        # production build to dist/ (stops if learn/'s example links are stale)
+bun run learn-links  # rewrite learn/'s example share links from examples/*.json
+bun run lint         # eslint ./src
+bun run format       # prettier
+bun run deploy       # build + publish to GitHub Pages
 ```
 
 There are no automated tests: changes are checked by hand in the browser (section 13).
@@ -310,7 +310,7 @@ The code is in layers, and each imports only the layers below it:
   other way round, so the core works (and could be driven) without React.
 
 ESLint enforces all of this (`.eslintrc.cjs`). An import that crosses a layer the wrong way, or a
-browser global (`document`, `Path2D`…) in a pure layer, fails `npm run lint` with a message saying
+browser global (`document`, `Path2D`…) in a pure layer, fails `bun run lint` with a message saying
 which rule it broke.
 
 ## 3. Editor runtime
@@ -648,7 +648,8 @@ polarity go by what a part marks its pins as itself (`pinMarks()` in `rails.ts`:
 **Part geometry** is worked out in one place, `src/parts/part-geometry.ts`, in grid units:
 
 - `advancedPartShape(def, placement)`: a fixed-pin part's pins, covered holes, outline, icon
-  anchor and body box;
+  anchor and body box, plus the fine-pitch `pads` a definition draws (drawn and modelled at their
+  real pitch, never pins: they join nothing and hold no wire);
 - `advancedPinOffsets(def, rows, cols)`: its pins before rotation (a header block's lattice);
 - `icPins(placement)`: a chip's pins in DIP order, with the side of the chip each is on.
 
@@ -952,7 +953,7 @@ names a copy stored on Perfboard Designer's project storage instead.
   Worker (section 12), but the editor knows only its HTTP API, documented in `docs/share-links.md`,
   and imports nothing from `mcp/`. `PERFBOARD_PROJECTS_URL`, set when the editor is built or run,
   points it at another copy (`vite.config.ts` passes it in as `__PERFBOARD_PROJECTS_URL__`), e.g.
-  a local Worker: `PERFBOARD_PROJECTS_URL=http://localhost:8787 npm run start`. `off` builds an
+  a local Worker: `PERFBOARD_PROJECTS_URL=http://localhost:8787 bun run start`. `off` builds an
   editor without short links: the dialog hides them, and a `p=` link says to ask for the full one.
 
 > **Rule: the project works without short links, accounts and the Worker.** They're extras: the
@@ -1009,8 +1010,8 @@ be shared by a live link:
 > and v3) are the MCP server's examples, the editor's "Open an example" and the learn/ articles'
 > worked examples, laid out, wired, soldered and tested as those articles say: keep them free of
 > mistakes and tidy, and change the articles with them. The articles open them by `z=` share
-> links, copies of the files: `npm run learn-links` (`tools/learn-share-links.mjs`) rewrites
-> those links from the files, and `npm run build` stops while one is stale.
+> links, copies of the files: `bun run learn-links` (`tools/learn-share-links.mjs`) rewrites
+> those links from the files, and `bun run build` stops while one is stale.
 
 ## 9. Connectivity: nets and wire crossings
 
@@ -1726,7 +1727,7 @@ boards. It runs two ways:
 
 - `src/server.ts`: stdio, local;
 - `src/worker.ts`: a Cloudflare Worker with stateless Streamable HTTP at `/mcp`
-  (`wrangler.toml`; `npm run worker:dev` / `worker:deploy`), plus `GET /render.svg` and
+  (`wrangler.toml`; `bun run worker:dev` / `worker:deploy`), plus `GET /render.svg` and
   `/render.png`, and stored projects: `POST /projects`, `GET /<id>.json`, `.png` and `.svg`,
   served at `projects.perfboarddesigner.com`. Each data center keeps a copy of every picture and
   stored file it serves (the Workers Cache API, `edgeCached()`), so repeats aren't drawn again.
@@ -1802,13 +1803,13 @@ Check server changes with a throwaway script outside the repo that drives the bu
   state in a component or a `src/ui/lib/store.ts` store, and call core functions to act.
 - **Comments** say why, in plain sentences, at the top of a module and above anything non-obvious.
   Match the density of the code around you.
-- **Layers:** `npm run lint` enforces the layer rules (section 2). If it stops an import, the fix
+- **Layers:** `bun run lint` enforces the layer rules (section 2). If it stops an import, the fix
   is to move the code to the right layer, not to silence the rule.
 - **Checks before a change is done:**
-  - editor: `npx tsc --noEmit` and `npm run lint`;
-  - server: `cd mcp && npm run typecheck && npm run build`.
+  - editor: `bunx tsc --noEmit` and `bun run lint`;
+  - server: `cd mcp && bun run typecheck && bun run build`.
 - **Testing:** there's no test suite, and none should be added. Check changes by hand in the
-  browser (`npm run start`, `/app/`), e.g. by opening `examples/*.json` through File › Import.
+  browser (`bun run start`, `/app/`), e.g. by opening `examples/*.json` through File › Import.
 - **Videos:** `tools/demo-video/` films the editor from scripted scenes (the tour's clips, demo and
   tutorial videos). It isn't test tooling and adds no dependency: it uses a Playwright and ffmpeg
   already on the machine. The narrated demo video is made by `demo/` (`demo/README.md`): its scenes

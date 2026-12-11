@@ -390,13 +390,13 @@ shortcut. It's also under **Help** in the editor.
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org/) 16 or newer.
+You need [Bun](https://bun.sh/) 1.4 or newer.
 
 ```bash
 git clone https://github.com/MaurerKrisztian/perfboard-designer.git
 cd perfboard-designer
-npm install
-npm run start
+bun install
+bun run start
 ```
 
 Then open <http://localhost:3000/app/> for the editor (<http://localhost:3000/> is the landing
@@ -404,10 +404,10 @@ page).
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run start` | Dev server with hot reload |
-| `npm run build` | Type-check and build the site into `dist/` |
-| `npm run serve` | Preview the production build |
-| `npm run lint` | Lint `src/` with ESLint |
+| `bun run start` | Dev server with hot reload |
+| `bun run build` | Type-check and build the site into `dist/` |
+| `bun run serve` | Preview the production build |
+| `bun run lint` | Lint `src/` with ESLint |
 
 It's built with TypeScript: a React UI over an editor core that draws the board with the HTML5
 Canvas API. Vite bundles it, and three.js powers the 3D view (it's lazy-loaded, so the editor itself stays small).

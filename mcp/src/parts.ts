@@ -53,6 +53,10 @@ export interface AdvancedCatalogPart extends CatalogPartBase {
   coveredHoles: {dx: number; dy: number}[];
   // The box its body takes at rotation 0, from pin 1 (a pin block's for one pin): see bodyBox().
   body: Box;
+  // Pads the part draws at a pitch finer than the board's (a 2.0 mm module on its adapter), in grid
+  // units from pin 1, with their diameter. They join nothing: no wire ends on one.
+  pads?: {dx: number; dy: number}[];
+  padDiameter?: number;
   // On a part with a side that has to face out of the board (its definition's `front`): what's
   // there, and which way it faces at each rotation, "0" to "270".
   front?: {what: string; faces: Record<string, PartSide>};
@@ -125,6 +129,7 @@ function advancedPart(def: AdvancedComponentDefinition): AdvancedCatalogPart {
     sizable: def.gridSizable === true,
     pins: def.pinOffsets.map((o, i) => ({pin: i + 1, ...(def.pinLabels?.[i] ? {label: def.pinLabels[i]} : {}), ...offset(o)})),
     coveredHoles: (def.shadedOffsets ?? []).map(offset),
+    ...(def.pads?.length ? {pads: def.pads.map(offset), padDiameter: round(def.padDiameter ?? 0.35)} : {}),
     body: bodyBox({
       placedIcs: [],
       placedAdvancedComponents: [{ref: "X1", definitionId: def.id, at: [0, 0], rotation: 0, rows: 1, cols: 1}],

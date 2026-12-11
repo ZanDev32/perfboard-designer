@@ -10,15 +10,15 @@ tooling.
 ## Start it
 
 ```bash
-npm run start                              # http://localhost:3000/app/ (/ is the landing page)
-npx vite --port 3020 --strictPort          # a second dev server beside the user's own
-PERFBOARD_PROJECTS_URL=off npm run start   # short links off: nothing reaches the public storage
+bun run start                              # http://localhost:3000/app/ (/ is the landing page)
+bunx vite --port 3020 --strictPort          # a second dev server beside the user's own
+PERFBOARD_PROJECTS_URL=off bun run start   # short links off: nothing reaches the public storage
 ```
 
-Short links against a local copy of the storage Worker: `cd mcp && npm run worker:dev` (it listens on
-http://localhost:8787), then `PERFBOARD_PROJECTS_URL=http://localhost:8787 npm run start`.
+Short links against a local copy of the storage Worker: `cd mcp && bun run worker:dev` (it listens on
+http://localhost:8787), then `PERFBOARD_PROJECTS_URL=http://localhost:8787 bun run start`.
 
-A production build: `npm run build && npm run serve`. It has no `window.__perfboard` (below); the
+A production build: `bun run build && bun run serve`. It has no `window.__perfboard` (below); the
 ready signal works in both.
 
 ## Put a board on it
@@ -173,8 +173,8 @@ Storage: `current-project` holds the open project's id, `project:<id>` its file,
 The MCP server reads the same project files, so it can judge a board the editor made: pass
 `__perfboard.project()` to `validate_project` (problems, with where they are), `get_nets`, or
 `render_board` (a text drawing, or a PNG). The hosted server is at
-https://projects.perfboarddesigner.com/mcp; a local one is `cd mcp && npm run build && npm start`
-(stdio), or `npm run inspect` to call tools by hand.
+https://projects.perfboarddesigner.com/mcp; a local one is `cd mcp && bun run build && npm start`
+(stdio), or `bun run inspect` to call tools by hand.
 
 ## Pitfalls
 
@@ -188,7 +188,7 @@ https://projects.perfboarddesigner.com/mcp; a local one is `cd mcp && npm run bu
   open a board by link first, or dismiss it with its ✕.
 - A git worktree whose `node_modules` links to this repo's shares Vite's dependency cache
   (`node_modules/.vite`): two dev servers on one cache break each other's dependencies (504
-  "Outdated Optimize Dep"). Run one at a time, or give the worktree its own `npm install`.
+  "Outdated Optimize Dep"). Run one at a time, or give the worktree its own `bun install`.
 - The 3D board and viewer need WebGL. Headless Chrome has it with `--use-angle=swiftshader
   --enable-unsafe-swiftshader` (slow), or on a machine with a GPU `--use-angle=gl --enable-gpu
   --ignore-gpu-blocklist` (on Linux with an NVIDIA card, with `__NV_PRIME_RENDER_OFFLOAD=1

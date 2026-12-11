@@ -32,20 +32,20 @@ Perfboard Designer's own setup is already in place:
 To turn it on, the Worker needs two secrets, which stay out of the repository:
 ```bash
 cd mcp
-openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET
-npx wrangler secret put ADMIN_EMAILS    # the maintainers' Google emails, comma-separated
-npm run worker:deploy
+openssl rand -base64 48 | bunx wrangler secret put SESSION_SECRET
+bunx wrangler secret put ADMIN_EMAILS    # the maintainers' Google emails, comma-separated
+bun run worker:deploy
 ```
 `SESSION_SECRET` signs session cookies: a long random string, at least 32 characters. Changing it
 signs everyone out. The deploy also runs the `v4` migration, which creates the `AccountHolder` and
-`UserIndex` Durable Objects. Then deploy the site (`npm run deploy`). A build uses the public client
+`UserIndex` Durable Objects. Then deploy the site (`bun run deploy`). A build uses the public client
 id unless `PERFBOARD_GOOGLE_CLIENT_ID` says otherwise (`off` for no accounts). The dev server uses
 none by default, because a local Worker has no accounts.
 
 For local work, put `SESSION_SECRET=…` (and `ADMIN_EMAILS=…` if wanted) in `mcp/.dev.vars`
-(ignored by git), run the Worker with `cd mcp && npm run worker:dev`, and run the editor against it:
+(ignored by git), run the Worker with `cd mcp && bun run worker:dev`, and run the editor against it:
 ```bash
-PERFBOARD_PROJECTS_URL=http://localhost:8787 PERFBOARD_GOOGLE_CLIENT_ID=948437971111-tjjclq5gsaachbilim3gvvf0sp8jhdnp.apps.googleusercontent.com npm run start
+PERFBOARD_PROJECTS_URL=http://localhost:8787 PERFBOARD_GOOGLE_CLIENT_ID=948437971111-tjjclq5gsaachbilim3gvvf0sp8jhdnp.apps.googleusercontent.com bun run start
 ```
 
 A copy of Perfboard Designer on another domain needs its own Google client id and its own Worker,

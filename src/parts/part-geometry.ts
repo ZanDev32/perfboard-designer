@@ -45,6 +45,9 @@ export interface AdvancedShape {
   pins: GridPoint[];
   // Holes the body covers that aren't pins (e.g. a pot's skipped holes).
   covered: GridPoint[];
+  // Fine-pitch pads drawn on the part (a definition's `pads`), in drawing units. They are not
+  // holes: nothing joins them, they hold no wire, and they never come back as pins.
+  pads: GridPoint[];
   // The body's outline polygon; empty when the body is just the padded box around the pins.
   outline: GridPoint[];
   // Where the part's artwork is centred.
@@ -87,6 +90,7 @@ export function advancedPartShape(def: AdvancedComponentDefinition, part: Advanc
 
   const pins = place(advancedPinOffsets(def, part.rows, part.cols));
   const covered = place(def.shadedOffsets ?? []);
+  const pads = place(def.pads ?? []);
 
   let outline: GridPoint[] = [];
   if (def.gridSizable) {
@@ -107,8 +111,8 @@ export function advancedPartShape(def: AdvancedComponentDefinition, part: Advanc
     iconAnchor = {x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2};
   }
 
-  const body = outline.length >= 3 ? boxAround(outline, 0) : boxAround([...pins, ...covered], BODY_PAD);
-  return {pins, covered, outline, iconAnchor, body};
+  const body = outline.length >= 3 ? boxAround(outline, 0) : boxAround([...pins, ...covered, ...pads], BODY_PAD);
+  return {pins, covered, pads, outline, iconAnchor, body};
 }
 
 // One hole's step toward a side of a part as drawn unturned: "down" is toward the last row.
