@@ -6,7 +6,9 @@ import {addLeads} from "./part-geometry";
 export function buildPotentiometer(kit: SceneKit, value?: string): Group {
   const group = new Group();
   const left = -0.3 * PITCH, right = 4.3 * PITCH, back = -1.3 * PITCH, front = 0.3 * PITCH;
-  const bottom = 0.6, height = 12;
+  // The body stands on its leads: a real pot's leads show for a few mm below the can, and a wire
+  // soldered to one meets metal rather than the body's edge.
+  const bottom = 2.6, height = 12;
   const cx = (left + right) / 2;
   const axisY = bottom + height / 2;
   const bodyMaterial = kit.standard("pot-body", {color: "#2d3138", roughness: 0.55});
