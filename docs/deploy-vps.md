@@ -38,9 +38,10 @@ A build-from-repository host (Dokploy, Coolify, Railway) can run `bun run build`
 at this repository and branch `main`, and put both `PERFBOARD_*` flags in the application's
 environment, since the build reads them and there is no Dockerfile to set them.
 
-What such a host does with the result is its own business: it serves the build output with its own
-static server, so the caching and header policy below is the one to mirror in its settings (hashed
-`/assets/` immutable, HTML revalidating).
+Such a host serves the output with its own static server only when it has one. Railpack reads
+`package.json`'s `start` script, which here is the dev server, so override the container command
+with `bun deploy/serve.ts` (`PORT` defaults to 3000): that serves `dist/` with the caching and
+header policy below, byte ranges included, and nothing of the dev build.
 
 Behind a Cloudflare tunnel the origin is plain HTTP: the tunnel terminates TLS and forwards to the
 host's port 80, so an origin that redirects HTTP to HTTPS loops. Leave the host's own HTTPS and
