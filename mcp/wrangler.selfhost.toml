@@ -1,0 +1,65 @@
+# This copy's configuration: the VPS-hosted editor shares short links through a Worker of its
+# own, named apart from the public one in wrangler.toml and without its perfboarddesigner.com
+# routes. `bun run build && bunx wrangler deploy -c wrangler.selfhost.toml`.
+name = "perfboard-projects"
+main = "dist/worker.js"
+compatibility_date = "2026-09-01"
+no_bundle = true
+find_additional_modules = true
+rules = [{ type = "CompiledWasm", globs = ["**/*.wasm"], fallthrough = false }]
+routes = [{ pattern = "projects.fauzanbasalamah.me", custom_domain = true }]
+workers_dev = true
+
+[build]
+command = "node build.mjs"
+watch_dir = ["src", "fonts", "../src/parts", "../src/project-file", "../src/board-render", "../assets/icons/components", "../docs", "../examples"]
+
+# One Durable Object per kept project, named by its projectId.
+[[durable_objects.bindings]]
+name = "PROJECTS"
+class_name = "ProjectHolder"
+
+[[durable_objects.bindings]]
+name = "STORED_PROJECTS"
+class_name = "StoredProjectHolder"
+
+[[durable_objects.bindings]]
+name = "PROJECT_INDEX"
+class_name = "StoredProjectIndex"
+
+# Accounts stay off here: no SESSION_SECRET is set, so nothing signs in.
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "AccountHolder"
+
+[[durable_objects.bindings]]
+name = "USER_INDEX"
+class_name = "UserIndex"
+
+[[durable_objects.bindings]]
+name = "LIVE_LINKS"
+class_name = "LiveLinkHolder"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ProjectHolder"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["StoredProjectHolder"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["StoredProjectIndex"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["AccountHolder", "UserIndex", "LiveLinkHolder"]
+
+[vars]
+# Where this Worker answers: stored projects' links name it, and its own links point at the
+# VPS editor.
+PERFBOARD_PROJECTS_URL = "https://projects.fauzanbasalamah.me"
+PERFBOARD_EDITOR_URL = "https://perfboard.fauzanbasalamah.me/app/"
+ACCOUNT_ORIGINS = "https://perfboard.fauzanbasalamah.me"
+GOOGLE_CLIENT_ID = "948437971111-tjjclq5gsaachbilim3gvvf0sp8jhdnp.apps.googleusercontent.com"
