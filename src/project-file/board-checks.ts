@@ -4,14 +4,15 @@ import {ProjectFile} from "./project-file";
 import {Box, partPins, PartPins, PlacedPin} from "./pin-positions";
 import {isFemaleHeader, pluggedParts} from "./plugged-parts";
 import {isInWorkspace, isOnBoard, offBoardSpace, straddlesEdge} from "./off-board";
-import {isSolderPath, solderPathHoles} from "./wire-path";
-import {wireFittings} from "./wire-fittings";
+import {isBottomWire, isSolderPath, solderPathHoles} from "./wire-path";
+import {isLead, wireFittings} from "./wire-fittings";
 import {layoutProjectWires} from "./wire-crossings";
 import {ShortedRails, shortedRails} from "./rails";
 import {ShortedPart, shortedParts} from "./shorted-parts";
 import {PolarityWarning, polarityWarnings} from "./polarity";
 import {isModulePart} from "../parts/ic-package";
-import {CUSTOM_PART_ID} from "../parts/custom-parts";
+import {IC_DEFINITIONS} from "../parts/ic-definitions";
+import {advancedDefinitionFor, CUSTOM_PART_ID} from "../parts/custom-parts";
 
 // Every check of a board, in one place: what's wrong with it, or worth a look, from a project file
 // and its nets alone, like the nets themselves. The editor's Nets panel, the project PDF and the
@@ -68,6 +69,9 @@ export type BoardProblem = {level: CheckLevel} & (
   | {kind: "wire-over-pin"; wire: number; at: GridPos; pins: NetPin[]; bend: boolean}
   | {kind: "wire-over-wire-end"; wire: number; at: GridPos; wires: number[]; bend: boolean}
   | {kind: "wires-cross"; wire: number; under: number; at: [number, number]}
+  // A jumper passing under a part whose body sits on the board, where it can't go: `holes` are
+  // those it runs beneath.
+  | {kind: "wire-under-part"; wire: number; ref: string; holes: GridPos[]}
   // What the nets show.
   | ({kind: "part-shorted"} & ShortedPart)
   | {kind: "loose-pins"; ref: string; pins: NetPin[]; stubs: number[]; chip: boolean}
@@ -107,6 +111,7 @@ export function checkBoard(project: ProjectFile, netlist: Netlist = computeNets(
   checkPlugs(board);
   if (project.board.type === "stripboard") checkStrips(board);
   checkWiresOverHoles(board);
+  checkWiresUnderParts(board);
   // A part with both leads in one hole is shorted out by it, said already.
   const oneHole = new Set(board.problems.flatMap(problem => problem.kind === "leads-in-one-hole" ? [problem.ref] : []));
   for (const short of shortedParts(project, netlist)) {
@@ -150,6 +155,8 @@ export function problemPlaces(problem: BoardProblem, project: ProjectFile): {hol
   case "wire-over-pin":
   case "wire-over-wire-end":
     return {holes: [problem.at], wires: [problem.wire]};
+  case "wire-under-part":
+    return {holes: problem.holes, wires: [problem.wire]};
   case "wires-cross":
     return {holes: [], wires: [problem.wire, problem.under]};
   case "part-shorted":
@@ -349,6 +356,57 @@ function checkWiresOverHoles({project, nets, problems}: Board) {
     if (pins.length) problems.push({level: "note", kind: "wire-over-pin", wire: hop.wire, at, pins, bend});
     else problems.push({level: "note", kind: "wire-over-wire-end", wire: hop.wire, at, wires: endsIn.get(holeKey(at)) ?? [], bend});
   }
+}
+
+// A jumper running under a part whose body sits on the board: a part that stands off on header
+// pins (`wiresUnder`) leaves room, but anything else's body is in the way. Only a leg passing
+// beneath counts: a wire ending under a body is left to checkWireEnds.
+function checkWiresUnderParts({project, parts, problems}: Board) {
+  // Holes under a body that sits on the board, by hole.
+  const under = new Map<string, PartPins[]>();
+  for (const part of parts) {
+    const body = part.body;
+    if (!body || definitionStandsOff(project, part) !== false) continue;
+    const pins = new Set(part.pins.map(pin => holeKey(pin.at)));
+    for (let col = Math.ceil(body.left); col <= Math.floor(body.right); col++) {
+      for (let row = Math.ceil(body.top); row <= Math.floor(body.bottom); row++) {
+        const at: GridPos = [col, row];
+        if (pins.has(holeKey(at)) || !isOnBoard(project.board, at)) continue;
+        under.set(holeKey(at), [...(under.get(holeKey(at)) ?? []), part]);
+      }
+    }
+  }
+  if (!under.size) return;
+  project.wires.forEach((wire, i) => {
+    if (isSolderPath(wire) || isBottomWire(wire) || isLead(wire, project.board)) return;
+    // The body's holes this wire runs under, by part.
+    const runs = new Map<string, {part: PartPins; holes: GridPos[]}>();
+    for (const at of solderPathHoles(wire)) {
+      if (sameHole(at, wire.from) || sameHole(at, wire.to)) continue;
+      for (const part of under.get(holeKey(at)) ?? []) {
+        const run = runs.get(part.ref) ?? {part, holes: []};
+        run.holes.push(at);
+        runs.set(part.ref, run);
+      }
+    }
+    for (const {part, holes} of runs.values()) problems.push({level: "warning", kind: "wire-under-part", wire: i, ref: part.ref, holes});
+  });
+}
+
+// Whether a part's definition says its body stands off the board on header pins (`wiresUnder`),
+// leaving room for a jumper; undefined for a definition this catalog doesn't know.
+function definitionStandsOff(project: ProjectFile, part: PartPins): boolean | undefined {
+  if (part.kind === "advanced-component") {
+    const entry = project.placedAdvancedComponents.find(p => p.ref === part.ref);
+    const def = entry && advancedDefinitionFor(entry);
+    return def ? !!def.wiresUnder : undefined;
+  }
+  if (part.kind === "ic") {
+    const ic = project.placedIcs.find(p => p.ref === part.ref);
+    const def = ic && IC_DEFINITIONS.find(d => d.name === ic.name);
+    return def ? !!def.wiresUnder : undefined;
+  }
+  return true;
 }
 
 // Pins on no net with another pin: a two-lead part's can't be left so, and a chip's seldom are.

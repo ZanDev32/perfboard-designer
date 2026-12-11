@@ -742,11 +742,13 @@ problems at the same level. An error makes the board wrong (two parts' pins in o
 part plugged into female headers; a part off the board or unknown); a warning is a likely mistake
 (two parts' leads in one hole, overlapping bodies, duplicate wires, a wire end in an empty or cut
 hole, a pin in a cut hole, two plugs on one pin, a part shorted out, supply rails shorted, a part in
-backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no pins); a
-note is worth a look but often meant (a wire passing or bending over a pin or a wire's end it
-doesn't join, a strip joining a chip's own pins, wires crossing). A wire ending under a part's body
-isn't judged. Only the words differ: `problem-text.ts` for people (hole names, "the wire from A3 to
-C3"), `mcp/src/problem-messages.ts` for agents ([col, row], `wires[i]`). The editor keeps them with
+backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no pins, a wire
+running under a part's body that sits on the board, where a definition's `wiresUnder` marks the
+parts that stand off); a note is worth a look but often meant (a wire passing or bending over a pin
+or a wire's end it doesn't join, a strip joining a chip's own pins, wires crossing). A wire ending
+under a part's body isn't judged; a leg passing under one is a warning unless the part stands off.
+Only the words differ: `problem-text.ts` for people (hole names, "the wire from A3 to C3"),
+`mcp/src/problem-messages.ts` for agents ([col, row], `wires[i]`). The editor keeps them with
 the nets (`board-nets.ts`) and shows them in the Nets panel (`src/ui/nets/BoardProblems.tsx`):
 problems (errors red, warnings amber) open at the top, notes folded below as Worth a look, a click
 lighting one up on the board as a net is (`toggleProblemHighlight()`, `NetHighlightState`'s

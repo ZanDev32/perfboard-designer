@@ -1074,11 +1074,12 @@ they never disagree.
   solder well), overlapping bodies, duplicate wires, a wire end in an empty hole (on a perfboard)
   or a cut one, a pin in a cut hole, two plugs on one pin, a part shorted out, supply rails shorted,
   a part in backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no
-  pins.
+  pins, a wire running under a part's body that sits on the board (a definition's `wiresUnder`
+  marks the parts that stand off).
 - **Notes** are worth a look but often meant: a wire passing or bending over a pin or a wire's end
   it doesn't join, a strip joining a chip's own pins, wires crossing.
-- A wire ending under a part's body isn't judged: a part may stand over the board, plugged into
-  female headers or on long leads, with wiring under it.
+- A wire ending under a part's body isn't judged; a leg passing under one is a warning unless its
+  definition stands the part off the board (`wiresUnder`: modules and dev boards on header pins).
 - Only the words differ. `problem-text.ts` words each problem for people (hole names, "the wire
   from A3 to C3"); the MCP server's `mcp/src/problem-messages.ts` words it for agents ([col, row],
   `wires[i]`, what to change in the file). `problemPlaces()` gives the holes and wires to light up.

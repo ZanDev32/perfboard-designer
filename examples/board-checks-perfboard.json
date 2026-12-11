@@ -1,7 +1,7 @@
 {
   "version": 13,
   "board": {"type": "perfboard", "cols": 36, "rows": 26, "offBoardSpace": 4},
-  "description": "A board of deliberate mistakes, one of each kind the board checks find, to see how they're reported: the Nets panel's Problems and Worth a look in the editor, the project PDF's Checks and the MCP server's validate_project, which all show the same problems at the same levels. A note on the hole beside each says what it is. Its twin, board-checks-stripboard.json, has the mistakes only a stripboard can make.\n\n# Errors\n\n- **Two pins, one hole:** R1's lead is in J1's pin's hole.\n- **Both leads in one hole:** R2.\n- **Half plugged in:** J3 sits over the female header J2 with its pin 4 out of the sockets, so it isn't plugged in: three holes hold two parts each.\n\n# Warnings\n\n- **Two leads, one hole:** R3 and R4 share a hole. They're joined, but two leads in one hole are hard to solder well.\n- **Parts overlap:** RV1 and RV2.\n- **Duplicate wires:** two wires run from J5 to J6.\n- **Loose wire end:** the wire from J7 ends in an empty hole.\n- **Shorted out:** a wire joins R5's two leads.\n- **Not connected:** R6's second lead.\n- **Joins no pins:** a solder path between empty holes.\n- **Two plugs, one pin:** two leads to RV3, off the board, are both plugged onto J9's one pin.\n- **Socket taken:** a lead to RV3 goes into a socket of J10, which J11 is plugged into.\n- **Supply shorted:** a wire joins J12's two terminals, noted +9V and 0V.\n- **Looks backwards:** D1 is across the battery BT1 the wrong way round.\n\n# Notes\n\n- **Wire over a pin:** the wire from J14.1 to J14.3 passes over J14.2 without joining it.\n- **Wires cross:** the yellow and green wires between J15, J16, J17 and J18.\n- **Over a wire's end:** the green wire from J21 to J22 passes over the hole where the two wires from J19 to J20 meet.\n\nA few errors only a file written by hand can hold, as the editor and the MCP server won't make them: an unknown part, a pin off the board, a part across the board's edge and a wire of no length.",
+  "description": "A board of deliberate mistakes, one of each kind the board checks find, to see how they're reported: the Nets panel's Problems and Worth a look in the editor, the project PDF's Checks and the MCP server's validate_project, which all show the same problems at the same levels. A note on the hole beside each says what it is. Its twin, board-checks-stripboard.json, has the mistakes only a stripboard can make.\n\n# Errors\n\n- **Two pins, one hole:** R1's lead is in J1's pin's hole.\n- **Both leads in one hole:** R2.\n- **Half plugged in:** J3 sits over the female header J2 with its pin 4 out of the sockets, so it isn't plugged in: three holes hold two parts each.\n\n# Warnings\n\n- **Two leads, one hole:** R3 and R4 share a hole. They're joined, but two leads in one hole are hard to solder well.\n- **Parts overlap:** RV1 and RV2.\n- **Duplicate wires:** two wires run from J5 to J6.\n- **Loose wire end:** the wire from J7 ends in an empty hole.\n- **Shorted out:** a wire joins R5's two leads.\n- **Not connected:** R6's second lead.\n- **Joins no pins:** a solder path between empty holes.\n- **Two plugs, one pin:** two leads to RV3, off the board, are both plugged onto J9's one pin.\n- **Socket taken:** a lead to RV3 goes into a socket of J10, which J11 is plugged into.\n- **Wire under a part:** the wire from K5 to K8 runs under U1's body, which sits on the board.\n- **Supply shorted:** a wire joins J12's two terminals, noted +9V and 0V.\n- **Looks backwards:** D1 is across the battery BT1 the wrong way round.\n\n# Notes\n\n- **Wire over a pin:** the wire from J14.1 to J14.3 passes over J14.2 without joining it.\n- **Wires cross:** the yellow and green wires between J15, J16, J17 and J18.\n- **Over a wire's end:** the green wire from J21 to J22 passes over the hole where the two wires from J19 to J20 meet.\n\nA few errors only a file written by hand can hold, as the editor and the MCP server won't make them: an unknown part, a pin off the board, a part across the board's edge and a wire of no length.",
   "pads": [
     {"at": [1, 1], "note": "Error: two pins, one hole"},
     {"at": [9, 1], "note": "Error: both leads in one hole"},
@@ -16,6 +16,7 @@
     {"at": [24, 13], "note": "Joins no pins"},
     {"at": [30, 11], "note": "Two plugs, one pin"},
     {"at": [30, 16], "note": "Socket taken"},
+    {"at": [5, 10], "note": "Wire under a part"},
     {"at": [1, 15], "note": "+9V"},
     {"at": [1, 17], "note": "0V"},
     {"at": [1, 20], "note": "Looks backwards"},
@@ -36,19 +37,23 @@
     {"from": [33, 13], "to": [37, 12]},
     {"from": [33, 13], "to": [37, 16]},
     {"from": [33, 17], "to": [37, 14]},
-    {"from": [1, 15], "to": [1, 17], "via": [[3, 15], [3, 17]]},
+    {"from": [1, 15], "to": [1, 17], "via": [[3, 15], [3, 17]], "side": "bottom"},
     {"from": [-3, 20], "to": [1, 21]},
     {"from": [-3, 25], "to": [1, 23]},
-    {"from": [1, 21], "to": [5, 21]},
-    {"from": [1, 23], "to": [5, 23]},
+    {"from": [1, 21], "to": [5, 21], "side": "bottom"},
+    {"from": [1, 23], "to": [5, 23], "side": "bottom"},
     {"from": [10, 20], "to": [10, 22]},
     {"from": [15, 22], "to": [19, 22], "color": "#facc15"},
     {"from": [17, 20], "to": [17, 24], "color": "#22c55e"},
     {"from": [23, 22], "to": [25, 22]},
     {"from": [25, 22], "to": [27, 22], "color": "#ef4444"},
-    {"from": [25, 20], "to": [25, 24], "color": "#22c55e"}
+    {"from": [25, 20], "to": [25, 24], "color": "#22c55e"},
+    {"from": [4, 10], "to": [7, 10]},
+    {"from": [4, 11], "to": [7, 11], "via": [[4, 12], [7, 12]]}
   ],
-  "placedIcs": [],
+  "placedIcs": [
+    {"ref": "U1", "name": "PC817 Optocoupler", "widthPin": 4, "heightPin": 2, "rotation": 0, "pinDescription": {"1": "A", "2": "K", "3": "E", "4": "C"}, "at": [4, 10], "category": "ics.opto"}
+  ],
   "placedStandardComponents": [
     {"ref": "R1", "definitionId": "resistor", "from": [2, 2], "to": [6, 2], "value": "1k"},
     {"ref": "R2", "definitionId": "resistor", "from": [10, 2], "to": [10, 2], "value": "1k"},

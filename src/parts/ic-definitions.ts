@@ -16,6 +16,8 @@ export interface IcDefinition {
   // Pins per row.
   heightPin: number;
   pinDescription: Record<number, string>;
+  // Stands off the board on header pins, so a jumper may run beneath its body (board-checks.ts).
+  wiresUnder?: boolean;
 }
 
 // Builds DIP-numbered pin labels from both rows as a pinout diagram lists them: each row read
@@ -361,6 +363,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "arduino-nano", category: "modules.dev-boards", name: "Arduino Nano", keywords: ["nano", "atmega328p", "avr", "nano every"],
     widthPin: 7, heightPin: 15,
+    wiresUnder: true,
     pinDescription: {
       1: "D13", 2: "3V3", 3: "REF", 4: "A0", 5: "A1", 6: "A2", 7: "A3", 8: "A4",
       9: "A5", 10: "A6", 11: "A7", 12: "5V", 13: "RST", 14: "GND", 15: "VIN",
@@ -373,6 +376,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "arduino-nano-33", category: "modules.dev-boards", name: "Arduino Nano 33 IoT", keywords: ["nano 33", "nano 33 ble", "samd21", "nano rp2040", "3.3v", "wifi"],
     widthPin: 7, heightPin: 15,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["D13", "3V3", "AREF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "VUSB", "RST", "GND", "VIN"],
       ["D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND", "RST", "RX0", "TX1"]
@@ -382,6 +386,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "arduino-micro", category: "modules.dev-boards", name: "Arduino Micro", keywords: ["micro", "atmega32u4", "32u4", "avr", "usb hid"],
     widthPin: 7, heightPin: 17,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["D13", "3V3", "AREF", "A0", "A1", "A2", "A3", "A4", "A5", "NC", "NC", "5V", "RST", "GND", "VIN", "MISO", "SCK"],
       ["D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3/SCL", "D2/SDA", "GND", "RST", "D0/RX", "D1/TX", "SS", "MOSI"]
@@ -391,6 +396,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "arduino-pro-micro", category: "modules.dev-boards", name: "Arduino Pro Micro", keywords: ["pro micro", "sparkfun", "atmega32u4", "32u4", "avr", "keyboard", "usb hid"],
     widthPin: 7, heightPin: 12,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["TX", "RX", "GND", "GND", "D2/SDA", "D3/SCL", "D4", "D5", "D6", "D7", "D8", "D9"],
       ["RAW", "GND", "RST", "VCC", "A3", "A2", "A1", "A0", "D15", "D14", "D16", "D10"]
@@ -401,6 +407,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "stm32-blue-pill", category: "modules.dev-boards", name: "STM32 Blue Pill", keywords: ["stm32", "stm32f103", "f103c8t6", "arm", "cortex-m3", "bluepill"],
     widthPin: 7, heightPin: 20,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["B12", "B13", "B14", "B15", "A8", "A9", "A10", "A11", "A12", "A15", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "5V", "GND", "3V3"],
       ["GND", "GND", "3V3", "RST", "B11", "B10", "B1", "B0", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "C15", "C14", "C13", "VBAT"]
@@ -411,6 +418,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "stm32-black-pill", category: "modules.dev-boards", name: "STM32 Black Pill", keywords: ["stm32", "stm32f411", "stm32f401", "weact", "arm", "cortex-m4", "blackpill"],
     widthPin: 7, heightPin: 20,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["B12", "B13", "B14", "B15", "A8", "A9", "A10", "A11", "A12", "A15", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "5V", "GND", "3V3"],
       ["5V", "GND", "3V3", "B10", "B2", "B1", "B0", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "RST", "C15", "C14", "C13", "VBAT"]
@@ -420,6 +428,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "teensy-40", category: "modules.dev-boards", name: "Teensy 4.0", keywords: ["teensy", "pjrc", "imxrt1062", "arm", "cortex-m7"],
     widthPin: 7, heightPin: 14,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["GND", "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12"],
       ["VIN", "GND", "3V3", "D23", "D22", "D21", "D20", "D19", "D18", "D17", "D16", "D15", "D14", "D13"]
@@ -430,6 +439,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "seeed-xiao", category: "modules.dev-boards", name: "Seeed XIAO", keywords: ["xiao", "seeeduino", "samd21", "rp2040", "esp32-c3", "esp32-s3", "nrf52840"],
     widthPin: 7, heightPin: 7,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["D0/A0", "D1", "D2", "D3", "D4/SDA", "D5/SCL", "D6/TX"],
       ["5V", "GND", "3V3", "D10", "D9", "D8/SCK", "D7/RX"]
@@ -439,6 +449,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "nodemcu-amica", category: "modules.dev-boards", name: "NodeMCU ESP8266 (Amica, 0.9\")", keywords: ["nodemcu", "esp8266", "esp-12", "amica", "v2", "wifi"],
     widthPin: 10, heightPin: 15,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["A0", "RSV", "RSV", "SD3", "SD2", "SD1", "CMD", "SD0", "CLK", "GND", "3V3", "EN", "RST", "GND", "VIN"],
       ["D0", "D1", "D2", "D3", "D4", "3V3", "GND", "D5", "D6", "D7", "D8", "RX", "TX", "GND", "3V3"]
@@ -458,6 +469,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "esp32-s3-devkitc", category: "modules.dev-boards", name: "ESP32-S3 DevKitC-1", keywords: ["esp32-s3", "esp32", "esp", "espressif", "wifi", "bluetooth"],
     widthPin: 10, heightPin: 22,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["3V3", "3V3", "RST", "IO4", "IO5", "IO6", "IO7", "IO15", "IO16", "IO17", "IO18", "IO8", "IO3", "IO46", "IO9", "IO10", "IO11", "IO12", "IO13", "IO14", "5V", "GND"],
       ["GND", "TX", "RX", "IO1", "IO2", "IO42", "IO41", "IO40", "IO39", "IO38", "IO37", "IO36", "IO35", "IO0", "IO45", "IO48", "IO47", "IO21", "IO20", "IO19", "GND", "GND"]
@@ -467,6 +479,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   {
     id: "esp32-c3-devkitm", category: "modules.dev-boards", name: "ESP32-C3 DevKitM-1", keywords: ["esp32-c3", "esp32", "esp", "espressif", "risc-v", "wifi", "bluetooth"],
     widthPin: 10, heightPin: 15,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["GND", "3V3", "3V3", "IO2", "IO3", "GND", "RST", "GND", "IO0", "IO1", "IO10", "GND", "5V", "5V", "GND"],
       ["GND", "TX", "RX", "GND", "IO9", "IO8", "GND", "IO7", "IO6", "IO5", "IO4", "GND", "IO18", "IO19", "GND"]
@@ -478,6 +491,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
     id: "esp32-devkit-v1-30", category: "modules.dev-boards", name: "ESP32 DevKit V1 (30-pin)",
     keywords: ["esp32", "esp", "doit", "wifi", "bluetooth"],
     widthPin: 10, heightPin: 15,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["EN", "VP", "VN", "D34", "D35", "D32", "D33", "D25", "D26", "D27", "D14", "D12", "D13", "GND", "VIN"],
       ["D23", "D22", "TX0", "RX0", "D21", "D19", "D18", "D5", "TX2", "RX2", "D4", "D2", "D15", "GND", "3V3"]
@@ -488,6 +502,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
     id: "esp32-devkitc-38", category: "modules.dev-boards", name: "ESP32 DevKitC (38-pin)",
     keywords: ["esp32", "esp", "espressif", "wroom", "wifi", "bluetooth"],
     widthPin: 11, heightPin: 19,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["3V3", "EN", "VP", "VN", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14", "IO12", "GND", "IO13", "SD2", "SD3", "CMD", "5V"],
       ["GND", "IO23", "IO22", "TX", "RX", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "SD1", "SD0", "CLK"]
@@ -498,6 +513,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
     id: "raspberry-pi-pico", category: "modules.dev-boards", name: "Raspberry Pi Pico",
     keywords: ["pico", "rp2040", "raspberry", "rpi", "pico w", "pico 2", "rp2350"],
     widthPin: 8, heightPin: 20,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["GP0", "GP1", "GND", "GP2", "GP3", "GP4", "GP5", "GND", "GP6", "GP7", "GP8", "GP9", "GND", "GP10", "GP11", "GP12", "GP13", "GND", "GP14", "GP15"],
       ["VBUS", "VSYS", "GND", "3V3_EN", "3V3", "ADC_VREF", "GP28", "AGND", "GP27", "GP26", "RUN", "GP22", "GND", "GP21", "GP20", "GP19", "GP18", "GND", "GP17", "GP16"]
@@ -508,6 +524,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
     id: "wemos-d1-mini", category: "modules.dev-boards", name: "Wemos D1 Mini",
     keywords: ["d1 mini", "lolin", "esp8266", "wifi"],
     widthPin: 10, heightPin: 8,
+    wiresUnder: true,
     pinDescription: dualRowPins(
       ["RST", "A0", "D0", "D5", "D6", "D7", "D8", "3V3"],
       ["TX", "RX", "D1", "D2", "D3", "D4", "GND", "5V"]
