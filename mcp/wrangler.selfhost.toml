@@ -63,3 +63,6 @@ PERFBOARD_PROJECTS_URL = "https://projects.fauzanbasalamah.me"
 PERFBOARD_EDITOR_URL = "https://perfboard.fauzanbasalamah.me/app/"
 ACCOUNT_ORIGINS = "https://perfboard.fauzanbasalamah.me"
 GOOGLE_CLIENT_ID = "948437971111-tjjclq5gsaachbilim3gvvf0sp8jhdnp.apps.googleusercontent.com"
+
+# No [limits] table: this account is on the Workers Free plan, which refuses cpu_ms. On a paid
+# plan add one (`cpu_ms = 300_000`), which PNG pictures and the autorouter in the MCP tools want.

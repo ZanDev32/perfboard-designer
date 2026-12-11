@@ -113,6 +113,13 @@ the build it serves then includes the testing handle (`window.__perfboard`).
 
 - Short links and accounts: the Cloudflare Worker in `mcp/` (`projects.perfboarddesigner.com`).
   Build with the flags above for a copy without them.
+- Short links can still work on the VPS, through a Worker of your own. `mcp/wrangler.selfhost.toml`
+  deploys one under its own name and domain (`projects.` on your zone), with no
+  `perfboarddesigner.com` routes and accounts off; build the site with
+  `PERFBOARD_PROJECTS_URL=https://projects.example.com` (the URL its own links will name) and share
+  dialog short links store there. Two limits on the Workers Free plan: no `cpu_ms` override, so
+  the MCP tools' PNG pictures and autorouter are capped at 30 s, and Durable Objects keep the
+  stored projects as they are.
 - The MCP endpoint over HTTP: the same Worker. On the VPS, the stdio server works for agents
   running there: `node mcp/dist/server.js`, built with `cd mcp && bun run build`.
 - The MCP page (`mcp-server/index.html`) still names the public endpoint. Edit it if you host your
