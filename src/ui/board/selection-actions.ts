@@ -72,7 +72,7 @@ export function availableActions(): SelectionAction[] {
   const {part} = selection;
   const actions: SelectionAction[] = [...connect, "rotate"];
   // Only where a part is case-mounted and the 3D view shows: its body can stand on its edge there.
-  if (ViewState.board3d && part.kind === "advanced-component" && isOffBoardPart(part)) actions.push("rotate-z");
+  if (ViewState.board3d && part.kind !== "standard-component" && isOffBoardPart(part)) actions.push("rotate-z");
   if (canTurnRound(part)) actions.push("turn-round");
   if (part.kind === "standard-component") actions.push("length");
   if (part.kind === "standard-component" && isLed(part.definitionId)) actions.push("color");

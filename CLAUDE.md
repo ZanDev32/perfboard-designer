@@ -886,8 +886,7 @@ look (`partLook()`: its entry less its place and names), so an unchanged one is 
 moved, anything else rebuilt; a part off the board may lean in 3D (`lean`, pitch and roll in degrees, cosmetic: its pins stay in
 their holes; off-board parts only, since a case-mounted part is held by its wires; the selection bar's Rotate Z
 turns it a quarter turn about the board's Z axis per click, 0, 90, 180, −90 like the flat Rotate
-(one undoable `rotate`, `rotateSelectedPartZ()`; no free angles; the flat board turns the body by the
-same angle, pins staying on their holes), and `buildPart()` pivots it at its middle); each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
+(one undoable `rotate`, `rotateSelectedPartZ()`; no free angles), and `buildPart()` pivots it at its middle); each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
 by its laid-out route; the board when its size, type or cuts change; the solder joints (instanced)
 when the soldered holes do; what `SceneKit` shares is never disposed with a part (`isShared`). Two
 users: **the 3D board** (the view picker's 3D, or 3, or the header's 3D view, which reads Layout view while

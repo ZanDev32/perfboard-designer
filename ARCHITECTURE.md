@@ -1669,9 +1669,7 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   turn about the board's Z axis per click, 0, 90, 180 and then −90 (270), exactly the steps the flat
   Rotate takes, as one undoable `rotate` with the lean in its rotation snapshot
   (`rotateSelectedPartZ()`). There are no free angles: a file or the MCP may hold any [pitch, roll],
-  and the button rounds what it finds to the nearest quarter turn. The flat board draws such a part
-  turned about its middle by the same angle (`advanced-artist.ts`), its pins and markers staying on
-  their holes, so the plan agrees with the 3D view.
+  and the button rounds what it finds to the nearest quarter turn.
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's
   seen: a part's body maps to a point inside its outline clear of its pins (Select picks it up,
