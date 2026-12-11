@@ -115,6 +115,12 @@ export interface SavedWire {
   // A jumper's insulation colour and thickness (drawing px). A solder path has neither.
   color?: string;
   width?: number;
+  // A jumper's gauge in AWG (10 to 40, e.g. 22): the wire it's cut from. Not the drawing
+  // thickness above. Older readers skip it, so it never raises a file's version.
+  gauge?: number;
+  // A jumper's insulation, free text such as "PVC" or "silicone" (trimmed, at most 24
+  // characters). Older readers skip it too, so it never raises a file's version.
+  insulation?: string;
   // Which face of the board a jumper lies on (version 9). Absent: "top", the component side.
   // A "bottom" jumper is on the solder side: it joins the holes at its ends like any jumper (so a
   // wire or a pin in the same hole is on its net), but never goes over or under a top wire, since

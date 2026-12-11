@@ -62,6 +62,6 @@ export function lineFromWire(wire: SavedWire, dotAt: (at: GridPos) => IDot): ILi
   return {
     start: dotAt(wire.from), end: dotAt(wire.to),
     ...(wire.via ? {via: wire.via.map(dotAt)} : {}),
-    ...(wire.kind === "solder" ? {kind: "solder" as const} : {color: wire.color, width: wire.width, ...(wire.side === "bottom" ? {side: "bottom" as const} : {})}),
+    ...(wire.kind === "solder" ? {kind: "solder" as const} : {color: wire.color, width: wire.width, gauge: wire.gauge, insulation: wire.insulation, ...(wire.side === "bottom" ? {side: "bottom" as const} : {})}),
   };
 }

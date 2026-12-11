@@ -686,6 +686,39 @@ svg.tool-icon {
   background-color: var(--copper);
 }
 
+/* The selected jumper's own facts: gauge, insulation and what they come to. */
+.wire-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.wire-meta .board-off-space {
+  justify-content: space-between;
+}
+
+.wire-meta input[type="text"] {
+  width: 4.5rem;
+  padding-top: 0.32rem;
+  padding-bottom: 0.32rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wire-meta .wire-insulation input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  font-variant-numeric: normal;
+}
+
+.wire-meta .wire-facts {
+  margin: 0;
+  color: var(--silk-faint);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The wire colours */
 .swatch-grid {
   display: flex;

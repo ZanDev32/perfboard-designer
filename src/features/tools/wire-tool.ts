@@ -16,7 +16,7 @@ export const SOLDER_STAYS_ON_BOARD = "Solder paths stay on the board";
 const refusedHere = (tool: RouteTool, dot: IDot) => tool.kind === "solder" && !!dot.offBoard;
 
 // What a wire is besides its route: a solder path, or a jumper with its colour and thickness.
-export type WireStyle = Pick<ILine, "kind" | "color" | "width" | "side">;
+export type WireStyle = Pick<ILine, "kind" | "color" | "width" | "gauge" | "insulation" | "side">;
 
 // Whether a jumper drawn now goes on the solder side: drawn on the 3D board seen from below, it
 // goes where it's drawn.
@@ -39,7 +39,7 @@ const connectsHere = (tool: RouteTool, dot: IDot) => connectsAt(dot, newWireStyl
 
 // The style a wire keeps when it's rerouted.
 export function styleOf(line: ILine): WireStyle {
-  return line.kind === "solder" ? {kind: "solder"} : {color: line.color, width: line.width, ...(line.side === "bottom" ? {side: "bottom" as const} : {})};
+  return line.kind === "solder" ? {kind: "solder"} : {color: line.color, width: line.width, gauge: line.gauge, insulation: line.insulation, ...(line.side === "bottom" ? {side: "bottom" as const} : {})};
 }
 
 // Puts a wire from `start` to `end`, bending at `via`, recorded for undo as one step, and returns

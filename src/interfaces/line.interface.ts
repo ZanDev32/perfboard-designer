@@ -11,6 +11,9 @@ export interface ILine {
   kind?: WireKind;
   color?: string;
   width?: number;
+  // A jumper's gauge in AWG and its insulation (SavedWire.gauge, SavedWire.insulation).
+  gauge?: number;
+  insulation?: string;
   // A jumper's face (SavedWire.side): absent, the top.
   side?: WireSide;
 }

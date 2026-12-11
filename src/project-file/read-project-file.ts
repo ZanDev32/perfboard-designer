@@ -15,6 +15,7 @@ import {readRequirements, RequiredPart} from "./requirements";
 import {getComponentDefinition} from "../parts/component-definitions";
 import {readDescription} from "./description";
 import {readBuildPlan} from "./build-order";
+import {keptGauge, keptInsulation} from "./wire-gauge";
 import {MAX_OFF_BOARD_SPACE} from "./off-board";
 
 // Reads any version of a project file into the current ProjectFile shape. Pure: no DOM and no
@@ -373,6 +374,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
     return {
       from, to, ...(via.length ? {via} : {}),
       ...optional("color", text(entry.color)), ...optional("width", positiveNumber(entry.width)),
+      ...optional("gauge", keptGauge(entry.gauge)), ...optional("insulation", keptInsulation(entry.insulation)),
       ...(version >= 9 && entry.side === "bottom" ? {side: "bottom" as const} : {}),
     };
   });
