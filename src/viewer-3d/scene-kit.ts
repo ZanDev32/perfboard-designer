@@ -20,9 +20,9 @@ export const LEAD_RADIUS = 0.3;
 // face: on the case there's no board under it, and lifted, its pins show below its body, with the
 // leads soldered to them, where they'd otherwise end hidden under it.
 export const OFF_BOARD_LIFT = 6;
-// Where on such a part's pins (mm over the board's top face) a lead is soldered: near their tips,
-// clear of the body.
-export const OFF_BOARD_PIN_JOINT_Y = OFF_BOARD_LIFT + LEAD_TIP_Y + 0.9;
+// Where on such a part's pins (mm over the board's top face) a lead is soldered: at the pin's tip,
+// on the metal, so a wire visibly meets the lead it is soldered to.
+export const OFF_BOARD_PIN_JOINT_Y = OFF_BOARD_LIFT + LEAD_TIP_Y + 0.2;
 // How tall a female header stands (mm): a part plugged into one (src/project-file/plugged-parts.ts)
 // stands this much higher, on top of it, its pins down in its sockets.
 export const FEMALE_HEADER_HEIGHT = 8.5;
