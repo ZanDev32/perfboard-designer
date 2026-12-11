@@ -16,7 +16,7 @@
 (() => {
   // Set to "" to ship a copy without Google Analytics (a rehosted build, say): no banner, nothing
   // loaded, and window.perfboardConsent becomes a no-op.
-  const MEASUREMENT_ID = "G-4L924FCCVE";
+  const MEASUREMENT_ID = "";
   const STORAGE_KEY = "analytics_consent";
   const GRANTED = "granted";
   const DENIED = "denied";
