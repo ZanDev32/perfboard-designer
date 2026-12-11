@@ -4,7 +4,8 @@ import {gridToPx} from "../project-file/grid";
 import type {ProjectFile} from "../project-file/project-file";
 import {partPins, PartPins} from "../project-file/pin-positions";
 import type {BoardModel} from "./board-model";
-import {BOARD_BOTTOM_Y, BoardFrame} from "./scene-kit";
+import {BOARD_BOTTOM_Y, BoardFrame, OFF_BOARD_LIFT} from "./scene-kit";
+import {leanAbout} from "./lean";
 
 // The names over the 3D board, as HTML over its view (as sharp at any zoom or angle, and never
 // hidden behind a part): parts' names (the Labels switch, the part under the pointer) and the names
@@ -85,7 +86,8 @@ const joined = (a: Box | undefined, b: Box): Box => a
 interface Hang {
   // `lift`: how high a part off the board or plugged into female headers stands
   // (BoardModel.partLift()), its tags with it.
-  hole: {x: number; z: number; lift?: number};
+  // `y`: its height in the scene when the part is turned (a lean), instead of the face plus `lift`.
+  hole: {x: number; z: number; lift?: number; y?: number};
   away: {x: number; z: number};
   either: boolean;
   flips: boolean;
@@ -215,8 +217,23 @@ export class BoardLabelsLayer {
       for (const part of partPins(project)) {
         if (!refs.has(part.ref)) continue;
         const lift = this.model.partLift(part.ref);
+        const entry = [...project.placedAdvancedComponents, ...project.placedIcs].find(e => e.ref === part.ref);
+        const lean = entry?.lean;
+        const pivot = lean && entry
+          ? new Vector3(this.model.frame.x(gridToPx(entry.at[0])), OFF_BOARD_LIFT, this.model.frame.z(gridToPx(entry.at[1])))
+          : undefined;
         for (const [pin, hang] of hangsOf(part, this.model.frame, this.model.partBounds(part.ref))) {
-          hangs.set(`${part.ref}.${pin}`, lift ? {...hang, hole: {...hang.hole, lift}} : hang);
+          const lifted = lift ? {...hang, hole: {...hang.hole, lift}} : hang;
+          if (!lean || !pivot) {
+            hangs.set(`${part.ref}.${pin}`, lifted);
+            continue;
+          }
+          // A turned part's tags go with its pins: the same transform the model and the wires use.
+          const y = LIFT_MM + (lifted.hole.lift ?? 0);
+          const at = leanAbout(new Vector3(lifted.hole.x, y, lifted.hole.z), pivot, lean);
+          const tip = leanAbout(new Vector3(lifted.hole.x + lifted.away.x * GAP_MM, y, lifted.hole.z + lifted.away.z * GAP_MM), pivot, lean);
+          const dx = tip.x - at.x, dz = tip.z - at.z, length = Math.hypot(dx, dz) || 1;
+          hangs.set(`${part.ref}.${pin}`, {hole: {x: at.x, z: at.z, y: at.y}, away: {x: dx / length, z: dz / length}, either: lifted.either, flips: lifted.flips});
         }
       }
     }
@@ -300,7 +317,7 @@ export class BoardLabelsLayer {
     const candidates: {tag: Tag; boxes: {box: Box; left: boolean}[]}[] = [];
     const around = new Map<string, Box>();
     for (const tag of this.tags.values()) {
-      const y = face + (tag.hole.lift ?? 0);
+      const y = tag.hole.y ?? face + (tag.hole.lift ?? 0);
       const at = toView(tag.hole.x, y, tag.hole.z);
       const size = measure(tag);
       // One going fades out where it is.

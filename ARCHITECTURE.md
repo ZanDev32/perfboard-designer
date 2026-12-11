@@ -1668,9 +1668,11 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   the 3D board showing, an off-board part's selection bar and menu offer **Rotate Z**: one quarter
   turn about the board's Z axis per click, 0, 90, 180 and then −90 (270), exactly the steps the flat
   Rotate takes, as one undoable `rotate` with the lean in its rotation snapshot
-  (`rotateSelectedPartZ()`). It turns about the part's anchor hole, and a wire end soldered to one of
+  (`rotateSelectedPartZ()`); **Rotate X** does the same about the board's horizontal axis, so a pot's
+  shaft or a jack's opening can point out of the board too (`rotateSelectedPartX()`). It turns about the part's anchor hole, and a wire end soldered to one of
   its pins is turned with it by the same transform (`lean.ts`, shared with `wire-stack.ts`), so a
-  wired part keeps its wiring attached. There are no free angles: a file or the MCP may hold any [pitch, roll],
+  wired part keeps its wiring attached, and its pin tags are placed through the same transform
+  (`board-labels.ts`). There are no free angles: a file or the MCP may hold any [pitch, roll],
   and the button rounds what it finds to the nearest quarter turn.
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's

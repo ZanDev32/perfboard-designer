@@ -69,6 +69,18 @@ export function rotateSelectedPartZ() {
   redrawCanvas();
 }
 
+// Rotate X, the same quarter turn about the board's X axis: a case-mounted part's front (a pot's
+// shaft, a jack's opening) can then point out of the board as well as along it.
+export function rotateSelectedPartX() {
+  if (SelectionState.isMany) return;
+  const part = SelectionState.part;
+  if (!part || part.kind !== "advanced-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
+  const pitch = part.lean?.[0] ?? 0;
+  const next = ((Math.round(pitch / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;
+  setPartLean(part, [next, part.lean?.[1] ?? 0]);
+  redrawCanvas();
+}
+
 // Turns a placed part as one undoable step. Returns whether it turned: not into a place across the
 // board's edge (off-board.ts).
 function rotatePart(part: Part): boolean {
