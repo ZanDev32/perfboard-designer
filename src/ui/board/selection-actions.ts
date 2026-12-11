@@ -1,9 +1,11 @@
 import {SelectionState} from "../../state/SelectionState";
+import {ViewState} from "../../state/ViewState";
+import {isOffBoardPart} from "../../features/off-board";
 import {isLed} from "../../parts/component-definitions";
 import {holeName, toGridPos} from "../../project-file/grid";
 import {IDot} from "../../interfaces/dot.interface";
 import {redrawCanvas} from "../../features/draw-canvas";
-import {rotateSelectedPart} from "../../features/rotate-part";
+import {rotateSelectedPart, rotateSelectedPartZ} from "../../features/rotate-part";
 import {setActiveTool} from "../../features/active-tool";
 import {changeSelectedColor, moveSelectedWireToSide} from "../../features/wire";
 import {addDescriptionToDot} from "../../features/dot-notes";
@@ -23,7 +25,7 @@ import type {IconName} from "../components/Icon";
 // What can be done to the selected part, wire or pad, or to several parts and wires. The selection
 // bar over the board and the context menu offer the same actions, each only where it applies.
 
-export type SelectionAction = "wire" | "solder" | "connect" | "rotate" | "turn-round" | "length" | "color" | "straighten" | "to-bottom" | "to-top" | "value" | "pin-names" | "note"
+export type SelectionAction = "wire" | "solder" | "connect" | "rotate" | "rotate-z" | "turn-round" | "length" | "color" | "straighten" | "to-bottom" | "to-top" | "value" | "pin-names" | "note"
   | "duplicate" | "select-more" | "delete";
 
 // How each action shows: its icon, and its labels in the selection bar and the context menu.
@@ -32,6 +34,7 @@ export const ACTIONS: Record<SelectionAction, {icon: IconName; label: string; ti
   solder: {icon: "solder-path", label: "Solder", title: "Start a solder path from this pad", menuLabel: "Start Solder Path Here"},
   connect: {icon: "connect", label: "Connect to wire", title: "Join the wire running over this hole to what's in it", menuLabel: "Connect to Wire"},
   rotate: {icon: "rotate", label: "Rotate", title: "Rotate (R)", menuLabel: "Rotate", key: "R"},
+  "rotate-z": {icon: "rotate", label: "Rotate Z", title: "Turn it a quarter turn about the Z axis, in 3D", menuLabel: "Rotate Z (in 3D)"},
   "turn-round": {icon: "turn-round", label: "Turn round", title: "Turn it round end to end: its leads swap holes", menuLabel: "Turn Round"},
   length: {icon: "lead-length", label: "Length", title: "Move one end to another hole: click the new hole", menuLabel: "Change Length"},
   color: {icon: "color", label: "Color", title: "Change color", menuLabel: "Change Color"},
@@ -68,6 +71,8 @@ export function availableActions(): SelectionAction[] {
   if (selection.kind === "dot") return [...connect, "wire", "solder", "note", ...(selection.dot.description ? ["delete" as const] : [])];
   const {part} = selection;
   const actions: SelectionAction[] = [...connect, "rotate"];
+  // Only where a part is case-mounted and the 3D view shows: its body can stand on its edge there.
+  if (ViewState.board3d && part.kind !== "standard-component" && isOffBoardPart(part)) actions.push("rotate-z");
   if (canTurnRound(part)) actions.push("turn-round");
   if (part.kind === "standard-component") actions.push("length");
   if (part.kind === "standard-component" && isLed(part.definitionId)) actions.push("color");
@@ -132,6 +137,8 @@ export function runSelectionAction(action: SelectionAction, button: HTMLElement,
     }
     case "rotate":
       return rotateSelectedPart();
+    case "rotate-z":
+      return rotateSelectedPartZ();
     case "turn-round":
       return turnSelectedPartRound();
     case "length":

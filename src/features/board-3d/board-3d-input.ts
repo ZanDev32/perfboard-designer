@@ -21,8 +21,6 @@ import {topPartAt} from "../placed-parts";
 import {lineLegs} from "../line-path";
 import {notifyEditorChanged} from "../editor-events";
 import {requestRedraw} from "../redraw-request";
-import {isOffBoardPart} from "../off-board";
-import {beginLeanDrag, LeanDrag} from "../part-rotation";
 
 // The 3D board's input. Its clicks, drags and taps go through the flat board's own input code
 // (select.ts for a mouse or pen, board-touch.ts for fingers, hover.ts for what's under the
@@ -308,10 +306,6 @@ const navigation3d: BoardNavigation = {
 
 // A right-button press, until it moves (a turn, or a pan with Shift) or lets go (the menu).
 let rightPress: {down: PointerEvent; kind: ViewDrag; moved: boolean} | undefined;
-// A Ctrl-drag on a part off the board: tilts it about its middle (src/features/part-rotation.ts).
-let tilt: {part: Part; drag: LeanDrag; start: [number, number]; fromX: number; fromY: number; moved: boolean} | undefined;
-const TILT_PER_PX = 0.6;
-const wrapAngle = (n: number) => ((n + 180) % 360 + 360) % 360 - 180;
 
 function onPointerDown(e: PointerEvent) {
   if (e.pointerType === "touch") return;
@@ -321,32 +315,11 @@ function onPointerDown(e: PointerEvent) {
     rightPress = {down: e, kind: e.shiftKey ? "pan" : "turn", moved: false};
     return;
   }
-  // Ctrl-drag tilts a part that's off the board: it's case-mounted, so it can lean where it faces.
-  if ((e.ctrlKey || e.metaKey) && editor) {
-    const pick = editor.pick(e.clientX, e.clientY);
-    const ref = pick.hit?.item.kind === "part" && !pick.hit.pin ? pick.hit.item.ref : undefined;
-    const part = ref ? PartState.parts.find(p => p.ref === ref) : undefined;
-    if (part && part.kind !== "standard-component" && isOffBoardPart(part)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      tilt = {part, drag: beginLeanDrag(part), start: part.lean ? [...part.lean] : [0, 0], fromX: e.clientX, fromY: e.clientY, moved: false};
-      return;
-    }
-  }
   boardMouseDown(e);
 }
 
 // Before select.ts's own window listeners (capture), which carry a turn on once it's started.
 function onWindowPointerMove(e: PointerEvent) {
-  if (tilt) {
-    const dx = e.clientX - tilt.fromX, dy = e.clientY - tilt.fromY;
-    if (!tilt.moved && Math.hypot(dx, dy) < 2) return;
-    tilt.moved = true;
-    e.preventDefault();
-    tilt.drag.set([wrapAngle(tilt.start[0] - dy * TILT_PER_PX), wrapAngle(tilt.start[1] + dx * TILT_PER_PX)]);
-    requestRedraw();
-    return;
-  }
   if (!rightPress || rightPress.moved) return;
   const {down} = rightPress;
   if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < DRAG_THRESHOLD) return;
@@ -355,11 +328,6 @@ function onWindowPointerMove(e: PointerEvent) {
 }
 
 function onWindowPointerUp(e: PointerEvent) {
-  if (tilt) {
-    if (tilt.moved) tilt.drag.end();
-    tilt = undefined;
-    return;
-  }
   if (!rightPress || e.button !== 2) return;
   const {down, moved} = rightPress;
   rightPress = undefined;

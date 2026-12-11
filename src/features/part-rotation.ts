@@ -57,23 +57,3 @@ export function setPartLean(part: RotatablePart, lean: [number, number] | undefi
   applyRotation(part, to);
 }
 
-// A lean drag in the 3D view: the part follows the pointer, and one `rotate` is recorded when it's
-// let go, so Undo puts the tilt back where it started.
-export interface LeanDrag {
-  set(lean: [number, number]): void;
-  end(): void;
-}
-
-export function beginLeanDrag(part: RotatablePart): LeanDrag {
-  const from = captureRotation(part);
-  return {
-    set(lean) {
-      part.lean = lean;
-    },
-    end() {
-      const to = captureRotation(part);
-      if (JSON.stringify(from.lean) === JSON.stringify(to.lean)) return;
-      HistoryState.record({type: "rotate", kind: "part", part, from, to});
-    },
-  };
-}

@@ -1665,10 +1665,11 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   held by its wires and can face a case wall, while a part on the board sits on its pins; the editor's
   keys and the MCP's `update_part` refuse a part on the board. `buildPart()` (`board-model.ts`) wraps
   the model in a pivot at its middle at board level (`leanPart()`), so it leans where it stands. With
-  the 3D board showing and one off-board part selected, <kbd>[</kbd> and <kbd>]</kbd> pitch it and
-  <kbd>,</kbd> and <kbd>.</kbd> roll it 15° (`setPartLean()`, one undoable `rotate` with the lean in
-  its snapshot), or Ctrl-drag it: the part follows the pointer and one `rotate` is recorded when it's
-  let go (`beginLeanDrag()`, applied live while the drag runs).
+  the 3D board showing, an off-board part's selection bar and menu offer **Rotate Z**: one quarter
+  turn about the board's Z axis per click, 0, 90, 180 and then −90 (270), exactly the steps the flat
+  Rotate takes, as one undoable `rotate` with the lean in its rotation snapshot
+  (`rotateSelectedPartZ()`). There are no free angles: a file or the MCP may hold any [pitch, roll],
+  and the button rounds what it finds to the nearest quarter turn.
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's
   seen: a part's body maps to a point inside its outline clear of its pins (Select picks it up,

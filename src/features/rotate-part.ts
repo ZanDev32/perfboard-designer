@@ -1,7 +1,7 @@
 import {redrawCanvas} from "./draw-canvas";
 import {findDotAt} from "./dot-lookup";
 import {findPartAt} from "./placed-parts";
-import {captureRotation} from "./part-rotation";
+import {captureRotation, setPartLean} from "./part-rotation";
 import {Canvas} from "../state/Canvas";
 import {DotState} from "../state/DotState";
 import {HistoryState} from "../state/HistoryState";
@@ -12,6 +12,7 @@ import type {PlacedStandardComponent} from "./standard-components/placed-standar
 import {GridPos, gridToPx, holesAlong, toGridPos} from "../project-file/grid";
 import {applyRotation} from "./part-rotation";
 import {isOffBoardPart, pinsStraddleEdge, straddlesEdge} from "./off-board";
+import {ViewState} from "../state/ViewState";
 
 // R and the selection's Rotate: the selected part turns a quarter turn clockwise, else the part
 // being placed (whose rotation goes with the placement), else the part under the pointer.
@@ -53,6 +54,19 @@ export function rotateSelectedPart() {
       redrawCanvas();
     }
   }
+}
+
+// The selection's Rotate Z: a part off the board turns a quarter turn about the board's Z axis, in
+// the 3D view (the same 0, 90, 180, 270 the flat Rotate steps through). One undoable `rotate`.
+export function rotateSelectedPartZ() {
+  if (SelectionState.isMany) return;
+  const part = SelectionState.part;
+  if (!part || part.kind === "standard-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
+  const roll = part.lean?.[1] ?? 0;
+  // Steps from where it is now, rounded to the nearest quarter turn.
+  const next = ((Math.round(roll / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;
+  setPartLean(part, [0, next]);
+  redrawCanvas();
 }
 
 // Turns a placed part as one undoable step. Returns whether it turned: not into a place across the
