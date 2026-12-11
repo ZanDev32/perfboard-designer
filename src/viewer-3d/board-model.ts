@@ -284,9 +284,12 @@ export class BoardModel {
   }
 
   private updateWires(project: ProjectFile): boolean {
-    // A wire rises over a hole holding a pin, so where the parts' pins are counts too.
+    // A wire rises over a hole holding a pin, so where the parts' pins are counts too. A leaned
+    // part takes the ends of the wires soldered to its pins with it, so its angle counts as well.
     const pinHoles = this.parts.flatMap(model => this.partHoles(model).map(hole => holeKey(hole.px, hole.py))).sort();
-    const wireKey = `${JSON.stringify(project.wires)}|${pinHoles.join(";")}`;
+    const leans = [...project.placedAdvancedComponents, ...project.placedIcs]
+      .flatMap(part => part.lean ? [`${part.ref}:${part.lean[0]},${part.lean[1]}`] : []).join(";");
+    const wireKey = `${JSON.stringify(project.wires)}|${pinHoles.join(";")}|lean:${leans}`;
     if (wireKey === this.wireKey) return false;
     this.wireKey = wireKey;
     // Every jumper, laid over the ones before it (wire-stack.ts).
