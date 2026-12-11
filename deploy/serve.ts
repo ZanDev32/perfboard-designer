@@ -1,7 +1,7 @@
 // Static file server for hosts that run the build themselves and have no web server of
 // their own (Dokploy's Railpack app: `bun run build`, then this).
 //
-// It repeats what deploy/nginx.conf did before: hashed files cached forever, HTML
+// It carries the policy docs/deploy-vps.md gives for nginx: hashed files cached forever, HTML
 // revalidating, a real 404, byte ranges so the demo video seeks. Bun only, no dependencies.
 //   PORT=3000 bun deploy/serve.ts
 const root = new URL("../dist/", import.meta.url).pathname;
