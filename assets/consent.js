@@ -14,12 +14,19 @@
 // Served as is from assets/ (Vite's publicDir), not bundled, so pages load it with a plain script
 // tag; it imports nothing and has no build step.
 (() => {
+  // Set to "" to ship a copy without Google Analytics (a rehosted build, say): no banner, nothing
+  // loaded, and window.perfboardConsent becomes a no-op.
   const MEASUREMENT_ID = "G-4L924FCCVE";
   const STORAGE_KEY = "analytics_consent";
   const GRANTED = "granted";
   const DENIED = "denied";
   // Where the site is being worked on, not visited: it stays out of the real figures.
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(location.hostname);
+
+  if (!MEASUREMENT_ID) {
+    window.perfboardConsent = {open() {}, event() {}};
+    return;
+  }
 
   let analyticsLoaded = false;
   // The choice as it stands on this page, even when storage is blocked and it can't be kept.

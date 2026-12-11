@@ -112,7 +112,8 @@ like `document`/`Path2D` fail lint there), outside code imports the renderer onl
 `src/ui/`. When lint stops an import, move the code to the right layer rather than silencing it.
 
 **Pages** (Vite multi-page build, inputs listed in `vite.config.ts`). Served at
-https://perfboarddesigner.com (GitHub Pages custom domain, kept across deploys by `assets/CNAME`).
+https://perfboarddesigner.com (GitHub Pages custom domain, kept across deploys by `assets/CNAME`);
+docs/deploy-vps.md covers serving `dist/` from a VPS.
 Keep all in-site URLs relative — never `/...` — so it also works under the github.io subfolder
 `/perfboard-designer/`. Absolute URLs belong only in SEO tags (canonical, og:*, sitemap). A page's own
 stylesheet (one no other page uses) is linked before the shared ones (`landing.css`) in the build but
