@@ -7,6 +7,7 @@ import {isLead, WireEndFittings, WireFitting, wireFittings} from "../project-fil
 import {BOARD_BOTTOM_Y, BoardFrame, OFF_BOARD_LIFT, OFF_BOARD_PIN_JOINT_Y} from "./scene-kit";
 import {isOnBoard} from "../project-file/off-board";
 import {wireRadius} from "./wire-paths";
+import {leanAbout} from "./lean";
 
 // Where each jumper wire lies in 3D: laid on the board in the order the file lists them (the order
 // the 2D board draws them in, a later wire on top), each one lifted just enough to clear what's
@@ -280,7 +281,21 @@ function legsOver(wire: SavedWire, at: GridPos): [GridPos, GridPos][] {
 
 /** Lays out every jumper wire of `project` in the scene (see the top). */
 export function stackWires(project: ProjectFile, frame: BoardFrame): StackedWire[] {
-  const pins = new Set(partPins(project).flatMap(part => part.pins.map(pin => keyOf(pin.at))));
+  const placedPins = partPins(project);
+  const pins = new Set(placedPins.flatMap(part => part.pins.map(pin => keyOf(pin.at))));
+  // A pin of a part leaning about the board's Z axis: a lead soldered to it follows the pin, so its
+  // end is turned with the same pivot the model uses (board-model.ts leanPivot()).
+  const leans = new Map<string, [number, number]>();
+  for (const entry of [...project.placedAdvancedComponents, ...project.placedIcs]) if (entry.lean) leans.set(entry.ref, entry.lean);
+  const leanAtHole = new Map<string, {pivot: Vector3; lean: [number, number]}>();
+  for (const part of placedPins) {
+    const lean = leans.get(part.ref);
+    if (!lean) continue;
+    const entry = [...project.placedAdvancedComponents, ...project.placedIcs].find(e => e.ref === part.ref);
+    if (!entry) continue;
+    const pivot = new Vector3(frame.x(gridToPx(entry.at[0])), 0, frame.z(gridToPx(entry.at[1])));
+    for (const pin of part.pins) leanAtHole.set(keyOf(pin.at), {pivot, lean});
+  }
   const fittings = wireFittings(project);
   const jumpers = project.wires.map((wire, index) => ({wire, index})).filter(({wire}) => !isSolderPath(wire));
   // The holes holding a wire's end: which wire, and which end.
@@ -401,6 +416,14 @@ export function stackWires(project: ProjectFile, frame: BoardFrame): StackedWire
       const joined = {from: plainBend(keyOf(wire.from)), to: plainBend(keyOf(wire.to))};
       const line = lead ? outOfPlugs(laidLine, fitted) : laidLine;
       const onPin = {from: lead && onLiftedPin("from"), to: lead && onLiftedPin("to")};
+      // Soldered to a pin of a leaning part: the wire end goes where the pin went.
+      for (const end of ["from", "to"] as const) {
+        if (!onPin[end]) continue;
+        const turned = leanAtHole.get(keyOf(wire[end]));
+        if (!turned) continue;
+        const at = end === "from" ? 0 : line.length - 1;
+        line[at] = leanAbout(line[at], turned.pivot, turned.lean);
+      }
       out.push({index, line, radius, color: wire.color ?? DEFAULT_WIRE_COLOR, width, bottom, joined, fitted, onPin});
     }
   }

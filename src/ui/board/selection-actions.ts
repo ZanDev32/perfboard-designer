@@ -5,7 +5,7 @@ import {isLed} from "../../parts/component-definitions";
 import {holeName, toGridPos} from "../../project-file/grid";
 import {IDot} from "../../interfaces/dot.interface";
 import {redrawCanvas} from "../../features/draw-canvas";
-import {hasWiredPins, rotateSelectedPart, rotateSelectedPartZ} from "../../features/rotate-part";
+import {rotateSelectedPart, rotateSelectedPartZ} from "../../features/rotate-part";
 import {setActiveTool} from "../../features/active-tool";
 import {changeSelectedColor, moveSelectedWireToSide} from "../../features/wire";
 import {addDescriptionToDot} from "../../features/dot-notes";
@@ -72,7 +72,7 @@ export function availableActions(): SelectionAction[] {
   const {part} = selection;
   const actions: SelectionAction[] = [...connect, "rotate"];
   // Only where a part is case-mounted and the 3D view shows: its body can stand on its edge there.
-  if (ViewState.board3d && part.kind === "advanced-component" && isOffBoardPart(part) && !hasWiredPins(part)) actions.push("rotate-z");
+  if (ViewState.board3d && part.kind === "advanced-component" && isOffBoardPart(part)) actions.push("rotate-z");
   if (canTurnRound(part)) actions.push("turn-round");
   if (part.kind === "standard-component") actions.push("length");
   if (part.kind === "standard-component" && isLed(part.definitionId)) actions.push("color");
