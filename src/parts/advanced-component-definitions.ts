@@ -106,7 +106,10 @@ export interface AdvancedComponentDefinition {
   // src/project-file/wire-fittings.ts), a card slot, a shaft or a sensor lying along the board. The
   // MCP server's get_part tells agents which way it faces at each rotation.
   front?: PartFront;
-  // Stands off the board on header pins, so a jumper may run beneath its body (board-checks.ts).
+  // Whether its body stands off the board. true: on header pins, so a jumper may run beneath it
+  // (a module, a breakout). false: flush, so board-checks.ts warns about a jumper running under it.
+  // Absent: the catalog doesn't say, and the check leaves it alone (jacks, pots and displays leave
+  // room the check can't see from a body box).
   wiresUnder?: boolean;
 }
 

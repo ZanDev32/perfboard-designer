@@ -358,15 +358,19 @@ function checkWiresOverHoles({project, nets, problems}: Board) {
   }
 }
 
-// A jumper running under a part whose body sits on the board: a part that stands off on header
-// pins (`wiresUnder`) leaves room, but anything else's body is in the way. Only a leg passing
-// beneath counts: a wire ending under a body is left to checkWireEnds.
-function checkWiresUnderParts({project, parts, problems}: Board) {
+// A jumper running under a part whose body sits on the board. Only parts this catalog knows to be
+// flush are judged: a chip (a dev board, which stands on header pins, says `wiresUnder`), or a
+// definition that says `wiresUnder: false`. Everything else may stand over the board (a jack's
+// barrel, a pot's can, a module on headers), which the board allows, so it's left alone. Only a
+// leg passing beneath counts: a wire ending under a body is left to checkWireEnds.
+function checkWiresUnderParts({project, parts, plugged, problems}: Board) {
   // Holes under a body that sits on the board, by hole.
   const under = new Map<string, PartPins[]>();
   for (const part of parts) {
     const body = part.body;
     if (!body || definitionStandsOff(project, part) !== false) continue;
+    // A chip in a female header's sockets stands on the header, so wiring may pass beneath it.
+    if (plugged.has(part.ref)) continue;
     const pins = new Set(part.pins.map(pin => holeKey(pin.at)));
     for (let col = Math.ceil(body.left); col <= Math.floor(body.right); col++) {
       for (let row = Math.ceil(body.top); row <= Math.floor(body.bottom); row++) {
@@ -393,18 +397,20 @@ function checkWiresUnderParts({project, parts, problems}: Board) {
   });
 }
 
-// Whether a part's definition says its body stands off the board on header pins (`wiresUnder`),
-// leaving room for a jumper; undefined for a definition this catalog doesn't know.
+// Whether a part's body sits flush on the board (false), stands off it (true), or the catalog
+// doesn't say (undefined, so it isn't judged). A chip is flush unless its definition says its
+// board stands on header pins (`wiresUnder`); an advanced part is judged only when its definition
+// says `wiresUnder: false`, since jacks, pots and displays leave room beneath them.
 function definitionStandsOff(project: ProjectFile, part: PartPins): boolean | undefined {
   if (part.kind === "advanced-component") {
     const entry = project.placedAdvancedComponents.find(p => p.ref === part.ref);
     const def = entry && advancedDefinitionFor(entry);
-    return def ? !!def.wiresUnder : undefined;
+    return def?.wiresUnder === true ? true : def?.wiresUnder === false ? false : undefined;
   }
   if (part.kind === "ic") {
     const ic = project.placedIcs.find(p => p.ref === part.ref);
     const def = ic && IC_DEFINITIONS.find(d => d.name === ic.name);
-    return def ? !!def.wiresUnder : undefined;
+    return def?.wiresUnder === true;
   }
   return true;
 }
