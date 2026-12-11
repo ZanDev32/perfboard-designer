@@ -32,17 +32,19 @@ PERFBOARD_PROJECTS_URL=off PERFBOARD_GOOGLE_CLIENT_ID=off bun run build
   Google Analytics and without the consent banner, then build again: the file is copied from
   `assets/`, not bundled.
 
-## Container
+## A PaaS host
 
-`Dockerfile` builds `dist/` with Bun and serves it from nginx, using `deploy/nginx.conf` for the
-caching and header policy below. That is what a PaaS-style host (Dokploy, Coolify) wants: point it
-at the repository, branch `main`, build type Dockerfile, and let it route the domain to container
-port 80. Build arguments are not needed: the image sets both `PERFBOARD_*` flags to `off` itself.
+A build-from-repository host (Dokploy, Coolify, Railway) can run `bun run build` itself: point it
+at this repository and branch `main`, and put both `PERFBOARD_*` flags in the application's
+environment, since the build reads them and there is no Dockerfile to set them.
+
+What such a host does with the result is its own business: it serves the build output with its own
+static server, so the caching and header policy below is the one to mirror in its settings (hashed
+`/assets/` immutable, HTML revalidating).
 
 Behind a Cloudflare tunnel the origin is plain HTTP: the tunnel terminates TLS and forwards to the
 host's port 80, so an origin that redirects HTTP to HTTPS loops. Leave the host's own HTTPS and
-certificate off for these domains and let Cloudflare serve TLS; this nginx config listens on 80
-only.
+certificate off for these domains and let Cloudflare serve TLS.
 
 ## nginx
 
