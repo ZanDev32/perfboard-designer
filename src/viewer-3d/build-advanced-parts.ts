@@ -51,6 +51,7 @@ export function buildAdvancedPart(kit: SceneKit, part: ViewerAdvancedPart): Obje
     case "lm35": group = buildTransistor(kit, part.value || "LM35"); break;
     case "potentiometer": group = buildPotentiometer(kit, part.value); break;
     case "header-pins": group = buildHeaderPins(kit, part.rows, part.cols); break;
+    case "castellated-adapter-2x10": group = def ? buildCustomModule(kit, def) : buildUnknown(kit, offsets); break;
     default: group = modelId === CUSTOM_PART_ID && def
       ? buildCustomModule(kit, def)
       : buildCatalogPart(kit, {...part, definitionId: modelId}, def, offsets) ?? buildUnknown(kit, offsets);

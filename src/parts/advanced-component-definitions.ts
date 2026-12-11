@@ -1181,6 +1181,27 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     iconOffset: {dx: 2, dy: -6.725}, iconFillsBody: true,
     pinLabelOffset: {dx: 0, dy: -0.62}
   },
+  {
+    // A 2.0 mm 2x10 castellated pad row broken out to two 2.54 mm rows, so a 2.0 mm module (an
+    // LR2021 carrier) can be soldered onto a perfboard: the adapter's own PCB spans the pitch, and
+    // the board only ever sees 2.54 mm. Pins go round a ribbon header's way, odd down one row.
+    id: "castellated-adapter-2x10", refPrefix: "J", category: "modules", name: "Castellated Adapter (2.0 mm 2x10 to 2.54 mm)", fallbackLabel: "ADP",
+    keywords: ["castellated", "adapter", "2.0 mm", "2 mm pitch", "2x10", "20 pin", "ribbon", "header", "lr2021", "module", "breakout"],
+    pinOffsets: [
+      ...Array.from({length: 10}, (_, i) => ({dx: i, dy: 0})),
+      ...Array.from({length: 10}, (_, i) => ({dx: i, dy: 1})),
+    ],
+    pinLabels: [
+      ...Array.from({length: 10}, (_, i) => `${i * 2 + 1}`),
+      ...Array.from({length: 10}, (_, i) => `${i * 2 + 2}`),
+    ],
+    pinLabelOffsets: [
+      ...Array.from({length: 10}, () => LABEL_ABOVE_PINS),
+      ...Array.from({length: 10}, () => LABEL_BELOW_PINS),
+    ],
+    noIcon: true, bodyColor: "#1d4ed8",
+    ...moduleBoard(-0.45, -0.6, 9.45, 1.6)
+  },
 ];
 
 export function getAdvancedComponentDefinition(id: string): AdvancedComponentDefinition | undefined {
