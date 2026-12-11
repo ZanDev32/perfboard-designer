@@ -884,11 +884,11 @@ and is lazy-loaded, so three.js stays out of the main bundle. Scene units are mm
 2.54mm pitch). `board-model.ts` keeps the scene up to date piece by piece: a part is known by its
 look (`partLook()`: its entry less its place and names), so an unchanged one is kept, a moved one
 moved, anything else rebuilt; a part off the board may lean in 3D (`lean`, pitch and roll in degrees, cosmetic: its pins stay in
-their holes; off-board parts only, since a case-mounted part is held by its wires; the selection bar's Rotate Z
-turns it a quarter turn about the board's Z axis per click, 0, 90, 180, −90 like the flat Rotate, and
-Rotate X the same about its horizontal axis
-(one undoable `rotate`, `rotateSelectedPartZ()`; no free angles), `buildPart()` pivoting it at its
-anchor hole, and a wire end soldered to a pin turns with it (`lean.ts`, shared with `wire-stack.ts`), as do its pin tags); each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
+their holes; off-board parts only, since a case-mounted part is held by its wires; in the 3D view its
+Rotate walks one ring: the flat quarter turns (0, 90, 180, 270), then a quarter turn about the board's
+Z axis (90, 180, 270), then flat (`rotateAlongRing()`, one undoable `rotate` per step; no axis
+buttons), `buildPart()` pivoting it at its anchor hole, and a wire end soldered to a pin turns with it
+(`lean.ts`, shared with `wire-stack.ts`), as do its pin tags); each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
 by its laid-out route; the board when its size, type or cuts change; the solder joints (instanced)
 when the soldered holes do; what `SceneKit` shares is never disposed with a part (`isShared`). Two
 users: **the 3D board** (the view picker's 3D, or 3, or the header's 3D view, which reads Layout view while

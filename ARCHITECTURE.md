@@ -1665,15 +1665,12 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   held by its wires and can face a case wall, while a part on the board sits on its pins; the editor's
   keys and the MCP's `update_part` refuse a part on the board. `buildPart()` (`board-model.ts`) wraps
   the model in a pivot at its middle at board level (`leanPart()`), so it leans where it stands. With
-  the 3D board showing, an off-board part's selection bar and menu offer **Rotate Z**: one quarter
-  turn about the board's Z axis per click, 0, 90, 180 and then −90 (270), exactly the steps the flat
-  Rotate takes, as one undoable `rotate` with the lean in its rotation snapshot
-  (`rotateSelectedPartZ()`); **Rotate X** does the same about the board's horizontal axis, so a pot's
-  shaft or a jack's opening can point out of the board too (`rotateSelectedPartX()`). It turns about the part's anchor hole, and a wire end soldered to one of
-  its pins is turned with it by the same transform (`lean.ts`, shared with `wire-stack.ts`), so a
-  wired part keeps its wiring attached, and its pin tags are placed through the same transform
-  (`board-labels.ts`). There are no free angles: a file or the MCP may hold any [pitch, roll],
-  and the button rounds what it finds to the nearest quarter turn.
+  the 3D board showing, an off-board part's **Rotate** walks one ring of states: the flat quarter
+  turns (0, 90, 180, 270), then the part turned about the board's Z axis (90, 180, 270), then flat
+  again, one undoable `rotate` per step (`rotateAlongRing()`; no separate axis buttons). It turns
+  about the part's anchor hole, and a wire end soldered to one of its pins is turned with it by the
+  same transform (`lean.ts`, shared with `wire-stack.ts`), so a wired part keeps its wiring attached,
+  and its pin tags go through it too (`board-labels.ts`).
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's
   seen: a part's body maps to a point inside its outline clear of its pins (Select picks it up,

@@ -1,16 +1,15 @@
 import {redrawCanvas} from "./draw-canvas";
 import {findDotAt} from "./dot-lookup";
 import {findPartAt} from "./placed-parts";
-import {captureRotation, setPartLean} from "./part-rotation";
+import {applyRotation, captureRotation, RotationSnapshot} from "./part-rotation";
 import {Canvas} from "../state/Canvas";
 import {DotState} from "../state/DotState";
 import {HistoryState} from "../state/HistoryState";
 import {SelectionState} from "../state/SelectionState";
 import {Rotation, ToolState} from "../state/ToolState";
-import type {Part} from "../interfaces/placed-part.interface";
+import type {Part, RotatablePart} from "../interfaces/placed-part.interface";
 import type {PlacedStandardComponent} from "./standard-components/placed-standard-component";
 import {GridPos, gridToPx, holesAlong, toGridPos} from "../project-file/grid";
-import {applyRotation} from "./part-rotation";
 import {isOffBoardPart, pinsStraddleEdge, straddlesEdge} from "./off-board";
 import {ViewState} from "../state/ViewState";
 
@@ -23,7 +22,10 @@ export function rotateSelectedPart() {
   if (SelectionState.isMany) return;
   const selected = SelectionState.part;
   if (selected) {
-    if (rotatePart(selected)) redrawCanvas();
+    // Off the board in 3D, the same button walks the ring that leans it; on the board it's the
+    // flat quarter turn only.
+    const ring = ViewState.board3d && selected.kind === "advanced-component" && isOffBoardPart(selected);
+    if ((ring ? rotateAlongRing(selected) : rotatePart(selected))) redrawCanvas();
     return;
   }
   const active = ToolState.active;
@@ -56,29 +58,37 @@ export function rotateSelectedPart() {
   }
 }
 
-// The selection's Rotate Z: a part off the board turns a quarter turn about the board's Z axis, in
-// the 3D view (the same 0, 90, 180, 270 the flat Rotate steps through). One undoable `rotate`.
-export function rotateSelectedPartZ() {
-  if (SelectionState.isMany) return;
-  const part = SelectionState.part;
-  if (!part || part.kind !== "advanced-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
-  const roll = part.lean?.[1] ?? 0;
-  // Steps from where it is now, rounded to the nearest quarter turn.
-  const next = ((Math.round(roll / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;
-  setPartLean(part, [0, next]);
-  redrawCanvas();
+// Rotate on an off-board part in the 3D view walks one ring of states: the flat quarter turns
+// first (0, 90, 180, 270), then the part turned about the board's Z axis (90, 180, 270), then flat
+// again. The stored lean is where it is on that ring.
+function ringStep(part: RotatablePart): number {
+  const yaw = ((Math.round(part.rotationAngle / 90) * 90) % 360 + 360) % 360;
+  const roll = ((Math.round((part.lean?.[1] ?? 0) / 90) * 90) % 360 + 360) % 360;
+  if ((part.lean?.[0] ?? 0) === 0 && roll === 0) return yaw / 90;
+  if ((part.lean?.[0] ?? 0) !== 0) return 0;
+  return roll === 90 ? 4 : roll === 180 ? 5 : 6;
 }
 
-// Rotate X, the same quarter turn about the board's X axis: a case-mounted part's front (a pot's
-// shaft, a jack's opening) can then point out of the board as well as along it.
-export function rotateSelectedPartX() {
-  if (SelectionState.isMany) return;
-  const part = SelectionState.part;
-  if (!part || part.kind !== "advanced-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
-  const pitch = part.lean?.[0] ?? 0;
-  const next = ((Math.round(pitch / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;
-  setPartLean(part, [next, part.lean?.[1] ?? 0]);
-  redrawCanvas();
+function ringState(step: number): {yaw: Rotation; lean?: [number, number]} {
+  if (step <= 3) return {yaw: (step * 90) as Rotation};
+  return {yaw: 0, lean: [0, step === 4 ? 90 : step === 5 ? 180 : -90]};
+}
+
+// One step along the ring, as one undoable `rotate`. Refused (and put back) if a quarter turn
+// would take an off-board part onto the board.
+function rotateAlongRing(part: RotatablePart): boolean {
+  const from = captureRotation(part);
+  const next = ringState((ringStep(part) + 1) % 7);
+  const to: RotationSnapshot = {...from, rotationAngle: next.yaw};
+  if (next.lean) to.lean = next.lean;
+  else delete to.lean;
+  applyRotation(part, to);
+  if (straddlesEdge(part)) {
+    applyRotation(part, from);
+    return false;
+  }
+  HistoryState.record({type: "rotate", kind: "part", part, from, to: captureRotation(part)});
+  return true;
 }
 
 // Turns a placed part as one undoable step. Returns whether it turned: not into a place across the

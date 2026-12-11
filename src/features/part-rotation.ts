@@ -4,7 +4,6 @@
 import type {RotatablePart} from "../interfaces/placed-part.interface";
 import type {PinNames} from "../parts/pin-names";
 import type {Rotation} from "../state/ToolState";
-import {HistoryState} from "../state/HistoryState";
 
 export interface RotationSnapshot {
   rotationAngle: Rotation;
@@ -46,14 +45,4 @@ export function applyRotation(part: RotatablePart, snapshot: RotationSnapshot) {
   }
 }
 
-// Tilts a part in the 3D view, or flattens it again (undefined), as one undoable `rotate`: its tilt
-// belongs with the rest of its orientation, so undo restores it exactly.
-export function setPartLean(part: RotatablePart, lean: [number, number] | undefined) {
-  const from = captureRotation(part);
-  const to: RotationSnapshot = {...from};
-  if (lean) to.lean = lean;
-  else delete to.lean;
-  HistoryState.record({type: "rotate", kind: "part", part, from, to});
-  applyRotation(part, to);
-}
 
