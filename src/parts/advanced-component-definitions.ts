@@ -1201,7 +1201,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
       ...Array.from({length: 10}, () => LABEL_ABOVE_PINS),
       ...Array.from({length: 10}, () => LABEL_BELOW_PINS),
     ],
-    noIcon: true, bodyColor: "#1d4ed8",
+    noIcon: true, bodyColor: "#1d4ed8", wiresUnder: true,
     ...moduleBoard(-0.45, -0.6, 9.45, 1.6)
   },
 ];

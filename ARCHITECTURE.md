@@ -13,6 +13,11 @@ browser/MCP parts receive UUIDs. Constructors give duplicates fresh IDs, loading
 and serialization preserves them. IDs are project-scoped. A top-level `schematic` field written
 by older editors is ignored on load and not saved again.
 
+A jumper may also carry its own `gauge` (AWG, 10 to 40) and `insulation` (a few words, "PVC"),
+added after version 14: both are optional and older readers skip them, so they never raise a
+file's version. Its routed length in mm and the current that gauge carries in chassis wiring are
+derived, not saved (`wire-length.ts`, `wire-gauge.ts`).
+
 Version 9 adds a jumper's optional `side: "bottom"` (the solder side; absent is the top), the
 only thing that raises a file to 9 on its own. Version 8 adds optional independent `requirements`, defined and checked by
 `src/project-file/requirements.ts`. Required nets and explicitly unused pins reference stable
@@ -501,7 +506,7 @@ The solder path tool (`solder`, button beside the wire tool, <kbd>S</kbd>) is th
 (`routeTool` in `wire-tool.ts`, registered as both `wireTool` and `solderTool`; `RouteTool` and
 `isRouteTool()` in `ToolState.ts` name the pair), placing solder paths instead: an `ILine` with
 `kind: "solder"`, a trail of solder on the copper side that joins every hole it covers (see
-Connectivity). It has no colour or width, so the colour picker and gauge leave a selected one
+Connectivity). It has no colour, width, gauge or insulation, so those controls leave a selected one
 alone, and the selection bar offers no Color for it. Selecting, reshaping, erasing and undo treat
 it like any wire.
 
@@ -827,8 +832,9 @@ MCP server.
   version 11 a fixed-pin part's own pin names and version 10 an optional `description`), with its shared types
   in `requirements.ts`. It holds grid
   `[col, row]` positions, the board type with a stripboard's strips and cuts, only holes with notes,
-  wires with the corners they bend at (`via`) and what they are (`kind`: absent for a jumper,
-  whose corners are bends and never joints, `"solder"` for a solder path), per-kind part arrays
+  wires with the corners they bend at (`via`), what they are (`kind`: absent for a jumper,
+  whose corners are bends and never joints, `"solder"` for a solder path), a jumper's `gauge` and
+  `insulation` when given, per-kind part arrays
   with refs (a custom module with its whole spec, a fixed-pin part's own pin names), and the
   user's custom ICs. It's written to be read by people and programs: facts only, nothing derivable
   (no nets, strip segments or resolved pin positions).
