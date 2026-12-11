@@ -293,7 +293,9 @@ export function stackWires(project: ProjectFile, frame: BoardFrame): StackedWire
     if (!lean) continue;
     const entry = [...project.placedAdvancedComponents, ...project.placedIcs].find(e => e.ref === part.ref);
     if (!entry) continue;
-    const pivot = new Vector3(frame.x(gridToPx(entry.at[0])), 0, frame.z(gridToPx(entry.at[1])));
+    // The model leans inside its holder, about local y = 0, and the holder is then lifted off the
+    // board (board-model.ts): the rotation axis in the scene is at OFF_BOARD_LIFT.
+    const pivot = new Vector3(frame.x(gridToPx(entry.at[0])), OFF_BOARD_LIFT, frame.z(gridToPx(entry.at[1])));
     for (const pin of part.pins) leanAtHole.set(keyOf(pin.at), {pivot, lean});
   }
   const fittings = wireFittings(project);
