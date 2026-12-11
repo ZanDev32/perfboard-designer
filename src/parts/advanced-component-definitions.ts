@@ -106,6 +106,8 @@ export interface AdvancedComponentDefinition {
   // src/project-file/wire-fittings.ts), a card slot, a shaft or a sensor lying along the board. The
   // MCP server's get_part tells agents which way it faces at each rotation.
   front?: PartFront;
+  // Stands off the board on header pins, so a jumper may run beneath its body (board-checks.ts).
+  wiresUnder?: boolean;
 }
 
 // Half-extent (grid units) of one perPinIcon tile. At 0.5 a tile is exactly one grid pitch
@@ -819,7 +821,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "micro-usb-breakout", refPrefix: "J", category: "connectors", name: "Micro USB Breakout (5-pin)", fallbackLabel: "USB",
     keywords: ["usb", "micro usb", "micro-b", "power input", "5v", "module"],
     pinOffsets: inlinePins(5), pinLabels: ["VCC", "D-", "D+", "ID", "GND"], bodyColor: "#4d2a7c",
-    ...moduleBoard(-1, -5.5, 5, 0.5), pinLabelOffset: LABEL_ABOVE_PINS,
+    ...moduleBoard(-1, -5.5, 5, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true,
     front: {side: "up", what: "USB socket"}
   },
   {
@@ -828,7 +830,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "usb-c-power-breakout", refPrefix: "J", category: "connectors", name: "USB-C Power Breakout (5 V, 2-pin)", fallbackLabel: "USB-C",
     keywords: ["usb-c", "usb c", "type-c", "type c", "power input", "5v", "charger", "vbus", "module"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 2, dy: 0}], pinLabels: ["VBUS", "GND"], bodyColor: "#1c3f86",
-    ...moduleBoard(-1.15, -4.4, 3.15, 0.6), pinLabelOffset: LABEL_ABOVE_PINS,
+    ...moduleBoard(-1.15, -4.4, 3.15, 0.6), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true,
     front: {side: "up", what: "USB-C socket"}
   },
   {
@@ -836,14 +838,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "oled-ssd1306-i2c", refPrefix: "DS", category: "displays", name: "OLED Display (0.96\", SSD1306, I2C 4-pin)", fallbackLabel: "OLED",
     keywords: ["oled", "ssd1306", "sh1106", "128x64", "i2c", "screen", "module"],
     pinOffsets: inlinePins(4), pinLabels: ["GND", "VCC", "SCL", "SDA"], bodyColor: "#0f3d7a",
-    ...moduleBoard(-3.875, -0.5, 6.875, 10.445), pinLabelOffset: LABEL_BELOW_PINS
+    ...moduleBoard(-3.875, -0.5, 6.875, 10.445), pinLabelOffset: LABEL_BELOW_PINS, wiresUnder: true
   },
   {
     // The same 0.96" module wired for SPI: D0 is the clock, D1 the data.
     id: "oled-ssd1306-spi", refPrefix: "DS", category: "displays", name: "OLED Display (0.96\", SSD1306, SPI 7-pin)", fallbackLabel: "OLED",
     keywords: ["oled", "ssd1306", "128x64", "spi", "screen", "module"],
     pinOffsets: inlinePins(7), pinLabels: ["GND", "VCC", "D0", "D1", "RES", "DC", "CS"], bodyColor: "#0f3d7a",
-    ...moduleBoard(-2.375, -0.5, 8.375, 10.445), pinLabelOffset: LABEL_BELOW_PINS
+    ...moduleBoard(-2.375, -0.5, 8.375, 10.445), pinLabelOffset: LABEL_BELOW_PINS, wiresUnder: true
   },
   {
     // Wincom WC1602A and its many clones: 80 × 36 mm, 16 pins along the top edge, pin 1 8 mm in.
@@ -851,7 +853,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["lcd", "1602", "16x2", "hd44780", "character display", "text", "screen", "module"],
     pinOffsets: inlinePins(16),
     pinLabels: ["VSS", "VDD", "VO", "RS", "RW", "E", "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "A", "K"], bodyColor: "#1f6f43",
-    ...moduleBoard(-3.15, -0.984, 28.346, 13.189), pinLabelOffset: LABEL_BELOW_PINS
+    ...moduleBoard(-3.15, -0.984, 28.346, 13.189), pinLabelOffset: LABEL_BELOW_PINS, wiresUnder: true
   },
   {
     // 45 × 20 mm board standing on its right-angle pins, so what's seen from above is its edge and
@@ -859,7 +861,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "hc-sr04", refPrefix: "M", category: "modules.sensors", name: "Ultrasonic Sensor (HC-SR04)", fallbackLabel: "SR04",
     keywords: ["ultrasonic", "distance", "range finder", "sonar", "hc-sr04", "module"],
     pinOffsets: inlinePins(4), pinLabels: ["VCC", "TRIG", "ECHO", "GND"], bodyColor: "#1a4fa0",
-    ...moduleBoard(-7.36, -0.5, 10.36, 5.2), pinLabelOffset: LABEL_ABOVE_PINS,
+    ...moduleBoard(-7.36, -0.5, 10.36, 5.2), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true,
     front: {side: "down", what: "transducers"}
   },
   {
@@ -867,21 +869,21 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "mpu6050-gy521", refPrefix: "M", category: "modules.sensors", name: "Accelerometer & Gyro (MPU6050, GY-521)", fallbackLabel: "6050",
     keywords: ["mpu6050", "gy-521", "imu", "gyroscope", "accelerometer", "i2c", "motion", "module"],
     pinOffsets: inlinePins(8), pinLabels: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"], bodyColor: "#1a3f8a",
-    ...moduleBoard(-0.63, -5.8, 7.63, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-0.63, -5.8, 7.63, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // GY-BME280 I2C breakout, about 11.5 × 15 mm, with its own 3.3 V regulator.
     id: "bme280-i2c", refPrefix: "M", category: "modules.sensors", name: "Weather Sensor (BME280, I2C 4-pin)", fallbackLabel: "BME280",
     keywords: ["bme280", "temperature", "humidity", "pressure", "barometer", "i2c", "module"],
     pinOffsets: inlinePins(4), pinLabels: ["VIN", "GND", "SCL", "SDA"], bodyColor: "#56308f",
-    ...moduleBoard(-0.76, -5.4, 3.76, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-0.76, -5.4, 3.76, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // GY-BMP280 breakout, about 15 × 11.5 mm, for I2C or SPI. 3.3 V only unless yours has a regulator.
     id: "bmp280-6pin", refPrefix: "M", category: "modules.sensors", name: "Pressure Sensor (BMP280, 6-pin)", fallbackLabel: "BMP280",
     keywords: ["bmp280", "temperature", "pressure", "barometer", "i2c", "spi", "module"],
     pinOffsets: inlinePins(6), pinLabels: ["VCC", "GND", "SCL", "SDA", "CSB", "SDO"], bodyColor: "#56308f",
-    ...moduleBoard(-0.45, -4.03, 5.45, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-0.45, -4.03, 5.45, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // HC-SR501 PIR motion sensor: a 32 × 24 mm board under a 23 mm Fresnel dome, its parts and its three
@@ -890,14 +892,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "pir-hc-sr501", refPrefix: "M", category: "modules.sensors", name: "PIR Motion Sensor (HC-SR501)", fallbackLabel: "PIR",
     keywords: ["pir", "motion", "hc-sr501", "passive infrared", "occupancy", "presence", "alarm", "module"],
     pinOffsets: inlinePins(3), pinLabels: ["VCC", "OUT", "GND"], bodyColor: "#1f7a3d",
-    ...moduleBoard(-5.36, -8.47, 7.36, 1.1), pinLabelOffset: LABEL_BELOW_PINS
+    ...moduleBoard(-5.36, -8.47, 7.36, 1.1), pinLabelOffset: LABEL_BELOW_PINS, wiresUnder: true
   },
   {
     // ADS1115 breakout, about 28 × 18 mm, header along a long edge.
     id: "ads1115-module", refPrefix: "M", category: "modules.sensors", name: "16-bit ADC (ADS1115)", fallbackLabel: "ADS1115",
     keywords: ["ads1115", "adc", "analog to digital", "i2c", "16 bit", "module"],
     pinOffsets: inlinePins(10), pinLabels: ["VDD", "GND", "SCL", "SDA", "ADDR", "ALRT", "A0", "A1", "A2", "A3"], bodyColor: "#1f4fa3",
-    ...moduleBoard(-1.01, -6.5, 10.01, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-1.01, -6.5, 10.01, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // Ai-Thinker ESP-01: 14.4 × 24.7 mm, the 2 × 4 header at the end away from the antenna.
@@ -905,7 +907,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["esp01", "esp-01s", "esp8266", "wifi", "ai-thinker", "module"],
     pinOffsets: [...inlinePins(4), ...inlinePins(4).map(({dx}) => ({dx, dy: 1}))],
     pinLabels: ["GND", "IO2", "IO0", "RX", "TX", "EN", "RST", "3V3"], bodyColor: "#15181c",
-    ...moduleBoard(-1.378, -8.134, 4.291, 1.591),
+    ...moduleBoard(-1.378, -8.134, 4.291, 1.591), wiresUnder: true,
     pinLabelOffsets: [...inlinePins(4).map(() => LABEL_ABOVE_PINS), ...inlinePins(4).map(() => LABEL_BELOW_PINS)]
   },
   {
@@ -915,7 +917,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["nrf24", "nrf24l01+", "2.4ghz", "rf", "transceiver", "spi", "module"],
     pinOffsets: [0, 1, 2, 3].flatMap(dy => [{dx: 0, dy}, {dx: 1, dy}]),
     pinLabels: ["GND", "VCC", "CE", "CSN", "SCK", "MOSI", "MISO", "IRQ"], bodyColor: "#14241d",
-    ...moduleBoard(-0.59, -0.787, 10.827, 5.217),
+    ...moduleBoard(-0.59, -0.787, 10.827, 5.217), wiresUnder: true,
     pinLabelOffsets: [0, 1, 2, 3].flatMap(() => [{dx: -0.72, dy: 0}, {dx: 0.8, dy: 0}])
   },
   {
@@ -923,14 +925,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "hc-05", refPrefix: "M", category: "modules.wireless", name: "Bluetooth Serial (HC-05)", fallbackLabel: "HC-05",
     keywords: ["bluetooth", "hc-06", "serial", "uart", "wireless", "module"],
     pinOffsets: inlinePins(6), pinLabels: ["EN", "VCC", "GND", "TXD", "RXD", "STATE"], bodyColor: "#1a4fa0",
-    ...moduleBoard(-0.55, -14.2, 5.55, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-0.55, -14.2, 5.55, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // GY-NEO6MV2, about 25 × 35 mm. Its antenna hangs from a lead on the U.FL socket.
     id: "gps-neo6m", refPrefix: "M", category: "modules.wireless", name: "GPS Receiver (NEO-6M, GY-NEO6MV2)", fallbackLabel: "GPS",
     keywords: ["gps", "gnss", "neo-6m", "ublox", "uart", "location", "module"],
     pinOffsets: inlinePins(4), pinLabels: ["VCC", "RX", "TX", "GND"], bodyColor: "#1a4fa0",
-    ...moduleBoard(-3.42, -13.28, 6.42, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-3.42, -13.28, 6.42, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // ZS-042 module, 38 × 22 mm, drawn lying flat. Its right-angle pins stand it up instead unless
@@ -938,14 +940,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "ds3231-module", refPrefix: "M", category: "modules.storage", name: "Real-Time Clock (DS3231, ZS-042)", fallbackLabel: "DS3231",
     keywords: ["rtc", "clock", "ds3231", "zs-042", "i2c", "timekeeping", "module"],
     pinOffsets: inlinePins(6), pinLabels: ["32K", "SQW", "SCL", "SDA", "VCC", "GND"], bodyColor: "#15509c",
-    ...moduleBoard(-1.83, -14.46, 6.83, 0.5), pinLabelOffset: LABEL_ABOVE_PINS
+    ...moduleBoard(-1.83, -14.46, 6.83, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true
   },
   {
     // Catalex-style card socket board, 42 × 24 mm, header on a short edge, runs from 5 V.
     id: "microsd-module", refPrefix: "M", category: "modules.storage", name: "MicroSD Card Module (SPI)", fallbackLabel: "SD",
     keywords: ["sd card", "microsd", "tf card", "storage", "logger", "spi", "catalex", "module"],
     pinOffsets: inlinePins(6), pinLabels: ["GND", "VCC", "MISO", "MOSI", "SCK", "CS"], bodyColor: "#1a4fa0",
-    ...moduleBoard(-2.22, -16.04, 7.22, 0.5), pinLabelOffset: LABEL_ABOVE_PINS,
+    ...moduleBoard(-2.22, -16.04, 7.22, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true,
     front: {side: "up", what: "card slot"}
   },
   // Power modules have bare pads, not a header, and their spacing varies by maker: these spans are
@@ -956,7 +958,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["lm2596", "buck", "step down", "dc-dc", "converter", "regulator", "module"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 7}, {dx: 16, dy: 0}, {dx: 16, dy: 7}],
     pinLabels: ["IN+", "IN-", "OUT+", "OUT-"], bodyColor: "#1c4f9c",
-    ...moduleBoard(-0.46, -0.63, 16.46, 7.63), pinLabelOffsets: padLabelSpots(2, 2)
+    ...moduleBoard(-0.46, -0.63, 16.46, 7.63), pinLabelOffsets: padLabelSpots(2, 2), wiresUnder: true
   },
   {
     // 22 × 17 mm miniature step-down board.
@@ -964,7 +966,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["mp1584", "mp1584en", "buck", "step down", "dc-dc", "converter", "regulator", "module"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 5}, {dx: 8, dy: 0}, {dx: 8, dy: 5}],
     pinLabels: ["IN+", "IN-", "OUT+", "OUT-"], bodyColor: "#1f6a4f",
-    ...moduleBoard(-0.33, -0.85, 8.33, 5.85), pinLabelOffsets: padLabelSpots(2, 2)
+    ...moduleBoard(-0.33, -0.85, 8.33, 5.85), pinLabelOffsets: padLabelSpots(2, 2), wiresUnder: true
   },
   {
     // 36 × 17 mm step-up board.
@@ -972,7 +974,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["mt3608", "boost", "step up", "dc-dc", "converter", "regulator", "module"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 5}, {dx: 13, dy: 0}, {dx: 13, dy: 5}],
     pinLabels: ["IN+", "IN-", "OUT+", "OUT-"], bodyColor: "#1c4f9c",
-    ...moduleBoard(-0.586, -0.85, 13.586, 5.85), pinLabelOffsets: padLabelSpots(2, 2)
+    ...moduleBoard(-0.586, -0.85, 13.586, 5.85), pinLabelOffsets: padLabelSpots(2, 2), wiresUnder: true
   },
   {
     // 03962A board, 26 × 17 mm, with cell protection: supply pads beside the USB socket, the cell
@@ -981,7 +983,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["tp4056", "03962a", "lithium", "li-ion", "18650", "battery charger", "usb", "module"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 5}, {dx: 9, dy: 0}, {dx: 9, dy: 1}, {dx: 9, dy: 4}, {dx: 9, dy: 5}],
     pinLabels: ["IN+", "IN-", "OUT+", "B+", "B-", "OUT-"], bodyColor: "#1c4f9c",
-    ...moduleBoard(-0.62, -0.85, 9.62, 5.85), pinLabelOffsets: padLabelSpots(2, 4),
+    ...moduleBoard(-0.62, -0.85, 9.62, 5.85), pinLabelOffsets: padLabelSpots(2, 4), wiresUnder: true,
     front: {side: "left", what: "USB socket"}
   },
   {
@@ -990,7 +992,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["a4988", "stepper", "pololu", "stepstick", "motor driver", "cnc", "3d printer", "module"],
     pinOffsets: dualRowOffsets(5, 8),
     pinLabels: dualRowLabels(["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], ["VMOT", "GND", "2B", "2A", "1A", "1B", "VDD", "GND"]), bodyColor: "#a8322a",
-    ...moduleBoard(-0.5, -0.5, 5.5, 7.5), pinLabelOffsets: dualRowLabelSpots(8)
+    ...moduleBoard(-0.5, -0.5, 5.5, 7.5), pinLabelOffsets: dualRowLabelSpots(8), wiresUnder: true
   },
   {
     // Pololu DRV8825 carrier and clones: the A4988's board and pins, with FLT where it has VDD.
@@ -998,7 +1000,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["drv8825", "stepper", "pololu", "stepstick", "motor driver", "cnc", "3d printer", "module"],
     pinOffsets: dualRowOffsets(5, 8),
     pinLabels: dualRowLabels(["EN", "M0", "M1", "M2", "RST", "SLP", "STEP", "DIR"], ["VMOT", "GND", "B2", "B1", "A1", "A2", "FLT", "GND"]), bodyColor: "#3f2a80",
-    ...moduleBoard(-0.5, -0.5, 5.5, 7.5), pinLabelOffsets: dualRowLabelSpots(8)
+    ...moduleBoard(-0.5, -0.5, 5.5, 7.5), pinLabelOffsets: dualRowLabelSpots(8), wiresUnder: true
   },
   {
     // One-channel relay board, about 26 × 50 mm: control header at one end, screw terminals for the
@@ -1006,7 +1008,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     id: "relay-module", refPrefix: "M", category: "modules.motor", name: "Relay Module (1-channel)", fallbackLabel: "RELAY",
     keywords: ["relay", "srd-05vdc", "5v relay", "switch", "mains", "module"],
     pinOffsets: inlinePins(3), pinLabels: ["VCC", "GND", "IN"], bodyColor: "#1a4fa0",
-    ...moduleBoard(-4.12, -19.2, 6.12, 0.5), pinLabelOffset: LABEL_ABOVE_PINS,
+    ...moduleBoard(-4.12, -19.2, 6.12, 0.5), pinLabelOffset: LABEL_ABOVE_PINS, wiresUnder: true,
     front: {side: "up", what: "load terminals' wire openings"}
   },
   {
@@ -1016,7 +1018,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["dfplayer", "dfr0299", "mp3", "audio", "sound", "speaker", "microsd", "module"],
     pinOffsets: dualRowOffsets(7, 8),
     pinLabels: dualRowLabels(["VCC", "RX", "TX", "DAC_R", "DAC_L", "SPK1", "GND", "SPK2"], ["BUSY", "USB-", "USB+", "ADKEY2", "ADKEY1", "IO2", "GND", "IO1"]), bodyColor: "#142a55",
-    ...moduleBoard(-0.575, -0.575, 7.575, 7.575), pinLabelOffsets: dualRowLabelSpots(8, 0.85),
+    ...moduleBoard(-0.575, -0.575, 7.575, 7.575), pinLabelOffsets: dualRowLabelSpots(8, 0.85), wiresUnder: true,
     front: {side: "up", what: "card slot"}
   },
   {
@@ -1026,7 +1028,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["pro mini", "sparkfun", "atmega328p", "avr", "ftdi", "3.3v", "module"],
     pinOffsets: dualRowOffsets(6, 12),
     pinLabels: dualRowLabels(["TXO", "RXI", "RST", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9"], ["RAW", "GND", "RST", "VCC", "A3", "A2", "A1", "A0", "D13", "D12", "D11", "D10"]), bodyColor: "#b5302a",
-    ...moduleBoard(-0.5, -1.5, 6.5, 11.5), pinLabelOffsets: dualRowLabelSpots(12)
+    ...moduleBoard(-0.5, -1.5, 6.5, 11.5), pinLabelOffsets: dualRowLabelSpots(12), wiresUnder: true
   },
   pentawattAmp("tda2030a", "TDA2030A Power Amplifier", ["tda2030", "14w", "18w", "hi-fi"], ["IN+", "IN-", "V-", "OUT", "V+"]),
   pentawattAmp("tda2050", "TDA2050 Power Amplifier", ["32w", "hi-fi"], ["IN+", "IN-", "V-", "OUT", "V+"]),
@@ -1143,7 +1145,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     keywords: ["pam8403", "class d", "3w", "5v", "audio amplifier", "speaker", "stereo", "module"],
     pinOffsets: [0, 1, 2, 3, 5, 6, 8, 9, 10].map(dy => ({dx: 0, dy})),
     pinLabels: ["R-", "R+", "L+", "L-", "GND", "VCC", "IN L", "IN G", "IN R"], bodyColor: "#1f7a3d",
-    ...moduleBoard(-0.5, -0.5, 7.4, 10.5), pinLabelOffset: {dx: 0.85, dy: 0},
+    ...moduleBoard(-0.5, -0.5, 7.4, 10.5), pinLabelOffset: {dx: 0.85, dy: 0}, wiresUnder: true,
     front: {side: "right", what: "volume knob's shaft"}
   },
   {

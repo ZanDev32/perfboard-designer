@@ -73,6 +73,8 @@ export function problemMessage(problem: BoardProblem, project: ProjectFile, wire
   }
   case "wire-over-wire-end":
     return `${wire(problem.wire)} ${problem.bend ? "bends over" : "passes over"} the end of ${problem.wires.map(wire).join(" and ")} at ${showHole(problem.at)} without joining ${problem.wires.length === 1 ? "it" : "them"}.`;
+  case "wire-under-part":
+    return `${wire(problem.wire)} runs under ${problem.ref}'s body at ${showHole(problem.holes[0])}, and that body sits on the board: reroute the wire round the part.`;
   case "part-shorted": {
     const leads = joinList(problem.pins.map(pinName));
     return problem.byStrip

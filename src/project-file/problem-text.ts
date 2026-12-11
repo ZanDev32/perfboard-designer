@@ -106,6 +106,12 @@ export function problemText(problem: BoardProblem, project: ProjectFile): Proble
       detail: `${Wire(problem.wire)} isn't joined to what ends at ${hole(problem.at)}. Fine if you meant it; else end it there too.`,
       refs: [],
     };
+  case "wire-under-part":
+    return {
+      title: `A wire runs under ${problem.ref}`,
+      detail: `${Wire(problem.wire)} passes beneath ${problem.ref}'s body, which sits on the board. Run it round the part, or lift the part onto header pins.`,
+      refs: [problem.ref],
+    };
   case "part-shorted":
     return {
       title: `${problem.ref} is shorted out`,
