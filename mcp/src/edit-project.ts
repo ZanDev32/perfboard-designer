@@ -307,7 +307,7 @@ function updatePart(project: ProjectFile, op: Op<"update_part">, placed: Set<str
   if (op.by && (op.at || op.from || op.to)) throw new OpError("Give `by` or new positions, not both.");
 
   if (found.kind === "standard-component") {
-    notFor("a two-lead part", op, ["at", "rotation", "rows", "cols", "pinNames"]);
+    notFor("a two-lead part", op, ["at", "rotation", "rows", "cols", "pinNames", "lean"]);
     const e = found.entry;
     const from = op.from ?? moved(e.from);
     const to = op.to ?? moved(e.to);
@@ -335,6 +335,12 @@ function updatePart(project: ProjectFile, op: Op<"update_part">, placed: Set<str
       }
       e.rotation = op.rotation;
       said.push(`turned to ${op.rotation}°`);
+    }
+    if (op.lean !== undefined) {
+      const lean = [Math.round(Math.max(-180, Math.min(180, op.lean[0]))), Math.round(Math.max(-180, Math.min(180, op.lean[1])))] as [number, number];
+      if (lean[0] || lean[1]) e.lean = lean;
+      else delete e.lean;
+      said.push(lean[0] || lean[1] ? `tilted ${lean[0]}° / ${lean[1]}° in 3D` : "flat again");
     }
     if (found.kind === "advanced-component") {
       if (op.rows !== undefined || op.cols !== undefined) {

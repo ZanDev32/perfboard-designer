@@ -130,6 +130,11 @@ export interface SavedWire {
 
 export type WireSide = "top" | "bottom";
 
+// How a part is tilted in the 3D view: [pitch, roll] in degrees about the board's horizontal and
+// vertical axes, applied after its rotation. Cosmetic only: its pins stay in their holes, so a
+// leaning fixed-pin part is a modelling choice, not something you can solder.
+export type Lean = [number, number];
+
 // Every placed part has a `ref`: its reference designator (R1, C2, U1...), unique on the board
 // ignoring case. See part-refs.ts.
 
@@ -147,6 +152,9 @@ export interface SavedIc {
   // The catalog category the chip was placed from; "modules…" parts are drawn as boards. Absent in
   // files from before this was recorded.
   category?: string;
+  // Its tilt in the 3D view (Lean). Optional and older readers skip it, so it never raises a
+  // file's version.
+  lean?: Lean;
 }
 
 export interface SavedStandardComponent {
@@ -177,6 +185,8 @@ export interface SavedAdvancedComponent {
   // from; the MCP server writes it through `edit_project`'s `pinNames`, as does the editor's Pin
   // Names action.
   pinDescription?: PinNames;
+  // Its tilt in the 3D view (Lean), additive and older-reader-skipped like an IC's.
+  lean?: Lean;
   // A user-made part (version 6, definitionId "custom"): its whole definition, so the board needs
   // nothing else to draw it and know its pins (src/parts/custom-parts.ts): `name`, `cols` x `rows`
   // holes of body, its `pins` in order, each `at` a [column, row] within the body from its top-left

@@ -25,6 +25,9 @@ export interface PlacedPart {
   // derived from these, so replacing them is the whole move.
   getAnchorDots(): IDot[];
   setAnchorDots(dots: IDot[]): void;
+  // Its tilt in the 3D view (project file's Lean): pitch and roll in degrees. Cosmetic, and only
+  // fixed-pin parts and chips have one; absent means flat on the board.
+  lean?: [number, number];
   // The part's entry in the project file.
   serialize(): object;
 }

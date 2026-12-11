@@ -33,6 +33,8 @@ export class Ic implements PlacedPart {
   // Set on the armed copy of a catalog template (see selectIc); undefined everywhere else.
   public armedFrom?: Ic;
   public rotationAngle = 0; // 0, 90, 180, 270
+  // Its 3D tilt (project file's Lean), cosmetic: pitch and roll in degrees.
+  public lean?: [number, number];
   topLeftDot: IDot | null = null;
 
   constructor(
@@ -165,6 +167,7 @@ export class Ic implements PlacedPart {
       pinDescription: this.pinDescription || {},
       at: toGridPos(this.topLeftDot ?? {x: 0, y: 0}),
       category: this.category,
+      ...(this.lean ? {lean: this.lean} : {}),
     };
   }
 
@@ -187,6 +190,7 @@ export class Ic implements PlacedPart {
   clone(): Ic {
     const copy = new Ic(this.widthPin, this.heightPin, { ...this.pinDescription }, this.name, this.isCustom);
     copy.rotationAngle = this.rotationAngle;
+    if (this.lean) copy.lean = [...this.lean];
     copy.category = this.category;
     copy.definitionId = this.definitionId;
     return copy;

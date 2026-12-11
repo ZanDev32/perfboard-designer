@@ -882,7 +882,9 @@ reader, laid out in pixels by its own `project-data.ts`) and only pure modules, 
 and is lazy-loaded, so three.js stays out of the main bundle. Scene units are mm (50px grid =
 2.54mm pitch). `board-model.ts` keeps the scene up to date piece by piece: a part is known by its
 look (`partLook()`: its entry less its place and names), so an unchanged one is kept, a moved one
-moved, anything else rebuilt; each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
+moved, anything else rebuilt; a fixed-pin part or chip may lean in 3D (`lean`, pitch and roll in
+degrees, cosmetic: its pins stay in their holes; `[` `]` pitch it and `,` `.` roll it 15°, one
+undoable `rotate` through `setPartLean()`, and `buildPart()` pivots it at its middle); each jumper is one tube mesh (`tubeGeometry()` in `scene-kit.ts`) keyed
 by its laid-out route; the board when its size, type or cuts change; the solder joints (instanced)
 when the soldered holes do; what `SceneKit` shares is never disposed with a part (`isShared`). Two
 users: **the 3D board** (the view picker's 3D, or 3, or the header's 3D view, which reads Layout view while

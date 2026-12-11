@@ -1,6 +1,6 @@
 import {GRID_PITCH_PX, GridPos, holesAlong, pxToGrid} from "./grid";
 import {
-  fileVersionFor, PROJECT_FILE_VERSION, ProjectFile, Rotation, SavedAdvancedComponent, SavedBoard, SavedCustomIc, SavedIc, SavedPad,
+  fileVersionFor, Lean, PROJECT_FILE_VERSION, ProjectFile, Rotation, SavedAdvancedComponent, SavedBoard, SavedCustomIc, SavedIc, SavedPad,
   SavedPerfboard, SavedStandardComponent, SavedWire
 } from "./project-file";
 import {BoardRefs, refPrefixFor} from "./part-refs";
@@ -58,6 +58,16 @@ function wholeCount(value: unknown): number | undefined {
 function rotation(value: unknown): Rotation {
   const n = Number(value);
   return n === 90 || n === 180 || n === 270 ? n : 0;
+}
+
+// A part's 3D tilt (Lean), kept only when both angles are real numbers, clamped to ±180 and
+// rounded to whole degrees. Anything else is dropped and the part stays flat.
+function lean(value: unknown): Lean | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  const [pitch, roll] = value;
+  if (!Number.isFinite(pitch) || !Number.isFinite(roll)) return undefined;
+  const clamp = (n: number) => Math.max(-180, Math.min(180, Math.round(n)));
+  return [clamp(pitch), clamp(roll)];
 }
 
 function pinLabels(value: unknown): Record<number, string> {
@@ -388,6 +398,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
       instanceId: text(entry.instanceId), ref: text(entry.ref) ?? "", name: text(entry.name) ?? "Component", widthPin, heightPin,
       rotation: rotation(entry.rotation), pinDescription: pinLabels(entry.pinDescription), at,
       ...(typeof entry.category === "string" ? {category: entry.category} : {}),
+      ...optional("lean", lean(entry.lean)),
     };
   });
 
@@ -415,6 +426,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
       rows, cols,
       ...optional("value", text(entry.value)), ...(custom ? {custom} : {}),
       ...optional("pinDescription", pinNames(entry.pinDescription, def, rows, cols)),
+      ...optional("lean", lean(entry.lean)),
     };
   });
 

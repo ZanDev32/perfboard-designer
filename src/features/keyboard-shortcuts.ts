@@ -13,6 +13,9 @@ import {finishActiveTool, stepBack} from "./select";
 import {redo, undo} from "./project/undo-redo";
 import {downloadAsImage} from "./project/save-image";
 import {canCopy, copySelection, cutSelection, duplicateSelection, hasCopy, pasteClipboard} from "./clipboard";
+import {setPartLean} from "./part-rotation";
+import {SelectionState} from "../state/SelectionState";
+import {redrawCanvas} from "./draw-canvas";
 import {selectEverything} from "./board-selection";
 import {setActiveTool} from "./active-tool";
 import {canNudge, nudgeSelection} from "./nudge-selection";
@@ -49,6 +52,21 @@ export function registerEditorShortcuts() {
   add("-", "Zoom out.", zoomOut);
   add("0", "Fit the whole board on screen.", () => fitBoard(true));
   add("r", "Rotate the selected part, or the one being placed.", rotateSelectedPart);
+  // Tilting only means something in the 3D view, where a part's body can lean off the board.
+  const tiltable = () => ViewState.board3d && !SelectionState.isMany && !!SelectionState.part && SelectionState.part.kind !== "standard-component";
+  const tilt = (pitch: number, roll: number) => {
+    const part = SelectionState.part;
+    if (!part || part.kind === "standard-component") return;
+    const [p, r] = part.lean ?? [0, 0];
+    // Keep each angle readable: a full turn back to flat is the same look.
+    const wrap = (n: number) => ((n + 180) % 360 + 360) % 360 - 180;
+    setPartLean(part, [wrap(p + pitch), wrap(r + roll)]);
+    redrawCanvas();
+  };
+  add("[", "Tilt the selected part back in 3D.", () => tilt(-15, 0), {when: tiltable});
+  add("]", "Tilt the selected part forward in 3D.", () => tilt(15, 0), {when: tiltable});
+  add(",", "Tilt the selected part left in 3D.", () => tilt(0, -15), {when: tiltable});
+  add(".", "Tilt the selected part right in 3D.", () => tilt(0, 15), {when: tiltable});
   add("Delete", "Delete the selected part, wire or note.", deleteSelection);
   // One description for the four: the legend lists them on one line.
   const nudge = "Move the selected parts and wires one hole.";

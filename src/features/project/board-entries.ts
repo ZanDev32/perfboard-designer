@@ -33,6 +33,7 @@ export function partFromEntry(saved: PartEntry, dotAt: (at: GridPos) => IDot): P
     if (entry.instanceId) ic.instanceId = entry.instanceId;
     ic.category = isCategoryId(entry.category) ? entry.category : isModuleName(entry.name) ? "modules.custom" : "ics.custom";
     ic.rotationAngle = entry.rotation;
+    if (entry.lean) ic.lean = entry.lean;
     ic.topLeftDot = dotAt(entry.at);
     return ic;
   }
@@ -53,6 +54,7 @@ export function partFromEntry(saved: PartEntry, dotAt: (at: GridPos) => IDot): P
   if (entry.instanceId) component.instanceId = entry.instanceId;
   component.rows = entry.rows;
   component.cols = entry.cols;
+  if (entry.lean) component.lean = entry.lean;
   component.value = entry.value;
   return component;
 }

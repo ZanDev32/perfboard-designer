@@ -94,11 +94,28 @@ export function boardParts(project: Pick<ProjectFile, "placedIcs" | "placedStand
 
 /** Builds one part where its entry puts it. */
 export function buildPart(kit: SceneKit, part: BoardPart, label = part.entry.ref): Object3D | null {
-  switch (part.kind) {
-    case "ic": return buildIc(kit, viewerIc(part.entry, label));
-    case "standard-component": return buildStandardPart(kit, viewerStandardPart(part.entry, label));
-    case "advanced-component": return buildAdvancedPart(kit, viewerAdvancedPart(part.entry, label));
-  }
+  const built = part.kind === "ic" ? buildIc(kit, viewerIc(part.entry, label))
+    : part.kind === "standard-component" ? buildStandardPart(kit, viewerStandardPart(part.entry, label))
+      : buildAdvancedPart(kit, viewerAdvancedPart(part.entry, label));
+  const lean = part.kind === "standard-component" ? undefined : part.entry.lean;
+  return built && leanPart(built, lean);
+}
+
+// A part's 3D tilt (SavedIc.lean, SavedAdvancedComponent.lean): pitch and roll in degrees about the
+// part's middle at board level, so it leans where it stands. Cosmetic: its pins stay in their
+// holes, which is why only fixed-pin parts and chips carry one.
+function leanPart(built: Object3D, lean?: [number, number]): Object3D {
+  if (!lean || (!lean[0] && !lean[1])) return built;
+  const middle = new Box3().setFromObject(built).getCenter(new Vector3());
+  middle.y = 0;
+  const pivot = new Group();
+  pivot.position.copy(middle);
+  built.position.sub(middle);
+  pivot.add(built);
+  pivot.rotation.order = "YXZ";
+  pivot.rotation.x = -lean[0] * Math.PI / 180;
+  pivot.rotation.z = -lean[1] * Math.PI / 180;
+  return pivot;
 }
 
 const identityOf = (part: BoardPart) => part.entry.instanceId ?? `ref:${part.entry.ref}`;

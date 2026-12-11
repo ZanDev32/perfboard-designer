@@ -4,6 +4,7 @@
 import type {RotatablePart} from "../interfaces/placed-part.interface";
 import type {PinNames} from "../parts/pin-names";
 import type {Rotation} from "../state/ToolState";
+import {HistoryState} from "../state/HistoryState";
 
 export interface RotationSnapshot {
   rotationAngle: Rotation;
@@ -12,10 +13,12 @@ export interface RotationSnapshot {
   rows?: number;
   cols?: number;
   pinDescription?: PinNames;
+  lean?: [number, number];
 }
 
 export function captureRotation(part: RotatablePart): RotationSnapshot {
   const snapshot: RotationSnapshot = {rotationAngle: part.rotationAngle as Rotation};
+  if (part.lean) snapshot.lean = [...part.lean];
   if (part.kind === "ic") {
     snapshot.widthPin = part.widthPin;
     snapshot.heightPin = part.heightPin;
@@ -30,6 +33,8 @@ export function captureRotation(part: RotatablePart): RotationSnapshot {
 // Restores a snapshot without recording history: for the rotate change's apply and revert.
 export function applyRotation(part: RotatablePart, snapshot: RotationSnapshot) {
   part.rotationAngle = snapshot.rotationAngle;
+  if (snapshot.lean) part.lean = [...snapshot.lean];
+  else delete part.lean;
   if (part.kind === "ic") {
     if (snapshot.widthPin !== undefined) part.widthPin = snapshot.widthPin;
     if (snapshot.heightPin !== undefined) part.heightPin = snapshot.heightPin;
@@ -39,4 +44,15 @@ export function applyRotation(part: RotatablePart, snapshot: RotationSnapshot) {
     if (snapshot.pinDescription) part.pinDescription = snapshot.pinDescription;
     else delete part.pinDescription;
   }
+}
+
+// Tilts a part in the 3D view, or flattens it again (undefined), as one undoable `rotate`: its tilt
+// belongs with the rest of its orientation, so undo restores it exactly.
+export function setPartLean(part: RotatablePart, lean: [number, number] | undefined) {
+  const from = captureRotation(part);
+  const to: RotationSnapshot = {...from};
+  if (lean) to.lean = lean;
+  else delete to.lean;
+  HistoryState.record({type: "rotate", kind: "part", part, from, to});
+  applyRotation(part, to);
 }

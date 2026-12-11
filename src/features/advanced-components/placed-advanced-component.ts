@@ -14,6 +14,8 @@ export class PlacedAdvancedComponent implements PlacedPart {
   public instanceId: string = crypto.randomUUID();
   public value?: string;
   public rotationAngle: 0 | 90 | 180 | 270 = 0;
+  // Its 3D tilt (project file's Lean), cosmetic: pitch and roll in degrees.
+  public lean?: [number, number];
   // Only meaningful for gridSizable definitions; 1x1 keeps every fixed-geometry part - and
   // every project saved before header pins existed - behaving exactly as before.
   public rows = 1;
@@ -108,6 +110,7 @@ export class PlacedAdvancedComponent implements PlacedPart {
       ...(this.value ? {value: this.value} : {}),
       ...(this.custom ? {custom: this.custom} : {}),
       ...(this.pinDescription ? {pinDescription: this.pinDescription} : {}),
+      ...(this.lean ? {lean: this.lean} : {}),
     };
   }
 
