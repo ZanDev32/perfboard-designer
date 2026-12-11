@@ -1667,7 +1667,8 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   the model in a pivot at its middle at board level (`leanPart()`), so it leans where it stands. With
   the 3D board showing and one off-board part selected, <kbd>[</kbd> and <kbd>]</kbd> pitch it and
   <kbd>,</kbd> and <kbd>.</kbd> roll it 15° (`setPartLean()`, one undoable `rotate` with the lean in
-  its snapshot).
+  its snapshot), or Ctrl-drag it: the part follows the pointer and one `rotate` is recorded when it's
+  let go (`beginLeanDrag()`, applied live while the drag runs).
 - **Input** (`board-3d-input.ts`): the 3D canvas takes the flat board's own input code (select.ts,
   board-touch.ts, hover.ts); `Canvas.pointerMapper` aims each event so the flat hit tests find what's
   seen: a part's body maps to a point inside its outline clear of its pins (Select picks it up,

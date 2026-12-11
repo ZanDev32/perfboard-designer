@@ -69,7 +69,7 @@ function TurnHint() {
     <div className="board3d-hint">
       {touch
         ? "Drag to turn · Pinch to zoom · Two fingers to pan and twist"
-        : "Drag bare board or right-drag to turn · Middle-drag to pan · Scroll to zoom"}
+        : "Drag bare board or right-drag to turn · Middle-drag to pan · Scroll to zoom · Ctrl-drag a part off the board to tilt it"}
     </div>
   );
 }
