@@ -1,6 +1,6 @@
 # Milestone: fine pitch
 
-Status: scoped, not started. Nothing here is built.
+Status: B is built (a definition's `pads` draw at their real pitch, modelled in 3D and reported by `get_part`). C and D are not started and stay gated.
 
 ## What "sub-grid" can mean
 
@@ -54,7 +54,7 @@ Acceptance: the adapter draws its 2.0 mm pads 2.0 mm apart and a 2.54 mm row tha
 exactly as today; the printer/PDF and 3D show the pads; `validate_project` output is unchanged on
 `examples/*`; no file format change (pads are catalog data, not placed data).
 
-Estimate: 4 to 6 days including the 3D work and one example board.
+Shipped: `pads`/`padDiameter` on a definition, drawn with a fan-out trace to the pin of the same index (2D, 3D, MCP), with the adapter's 20 pads at 2.0 mm. No file format change.
 
 ## C: fine coordinates
 
