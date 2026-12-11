@@ -138,16 +138,17 @@ function drawPads(painter: Painter, g: AdvancedGeometry) {
   for (const pad of g.pads) painter.circle(pad.x, pad.y, radius, {fill: FINE_PAD_COLOR, stroke: {paint: FINE_PAD_TRACE, width: 1}});
 }
 
-function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look: PartLook) {
-  const {def} = g;
-  // Shaded (covered-but-unconnected) holes, drawn dimmer and underneath the real pin markers.
+// The shaded holes and pin markers: they stay on their holes however the body is turned.
+function drawBodyPins(painter: Painter, g: AdvancedGeometry) {
   for (const pin of g.shaded) painter.circle(pin.x, pin.y, PIN_MARKER_RADIUS, {fill: SHADED_PIN_COLOR});
-  // Pin markers, drawn first so the body shape covers the inner ends of each pin.
   g.pins.forEach((pin, i) => {
     painter.circle(pin.x, pin.y, i === 0 ? PIN1_MARKER_RADIUS : PIN_MARKER_RADIUS, {fill: i === 0 ? PIN1_COLOR : PIN_COLOR});
   });
+}
 
-  // A user-made part has no artwork: its body is its colour, with its name on it.
+// The body itself: its shape, artwork or stand-in label, and pads.
+function drawBodyArt(painter: Painter, g: AdvancedGeometry, rotation: number, look: PartLook) {
+  const {def} = g;
   const icon = def.noIcon ? undefined : getIconFile(def);
   const iconAvailable = icon !== undefined && painter.iconSize(icon) !== undefined;
   // For parts whose icon is meant to be the entire visible body, skip the box (fill + border)
@@ -179,7 +180,11 @@ function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look:
 
   drawPads(painter, g);
   if (skipBody && look.selected) drawBodyShape(painter, g, {stroke: {paint: SELECTION_COLOR, width: 3}});
+}
 
+function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look: PartLook) {
+  drawBodyPins(painter, g);
+  drawBodyArt(painter, g, rotation, look);
   // Pin number labels, drawn last so they stay legible over the body and icon.
   for (const label of shownPinLabels(g, rotation)) drawPinLabel(painter, label);
 }
@@ -231,9 +236,18 @@ export const advancedArtist: PartArtist<SavedAdvancedComponent> = {
   draw(painter, part, look) {
     const g = advancedPartGeometry(part);
     if (!g || g.pins.length === 0) return;
+    // A part leaning about the board's Z axis is drawn turned about its middle, so the plan view
+    // shows the same orientation the 3D view does; its pins stay on their holes.
+    const roll = part.lean?.[1] ?? 0;
     painter.group(look.ghost ? {opacity: GHOST_OPACITY} : {}, () => {
       if (g.def.perPinIcon) drawTiledPins(painter, g, part.rotation, look);
-      else drawBody(painter, g, part.rotation, look);
+      else if (!roll) drawBody(painter, g, part.rotation, look);
+      else {
+        drawBodyPins(painter, g);
+        const cx = g.bodyRect.x + g.bodyRect.w / 2, cy = g.bodyRect.y + g.bodyRect.h / 2;
+        painter.group({translate: [cx, cy], rotate: roll * Math.PI / 180}, () => drawBodyArt(painter, g, part.rotation, look));
+        for (const label of shownPinLabels(g, part.rotation)) drawPinLabel(painter, label);
+      }
     });
   },
 

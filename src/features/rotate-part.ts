@@ -61,7 +61,7 @@ export function rotateSelectedPart() {
 export function rotateSelectedPartZ() {
   if (SelectionState.isMany) return;
   const part = SelectionState.part;
-  if (!part || part.kind === "standard-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
+  if (!part || part.kind !== "advanced-component" || !ViewState.board3d || !isOffBoardPart(part)) return;
   const roll = part.lean?.[1] ?? 0;
   // Steps from where it is now, rounded to the nearest quarter turn.
   const next = ((Math.round(roll / 90) * 90 + 90 + 180) % 360 + 360) % 360 - 180;
