@@ -1666,8 +1666,9 @@ selection, selection bar, menus, Nets panel, undo and shortcuts are all the flat
   keys and the MCP's `update_part` refuse a part on the board. `buildPart()` (`board-model.ts`) wraps
   the model in a pivot at its middle at board level (`leanPart()`), so it leans where it stands. With
   the 3D board showing, an off-board part's **Rotate** walks one ring of states: the flat quarter
-  turns (0, 90, 180, 270), then the part turned about the board's Z axis (90, 180, 270), then flat
-  again, one undoable `rotate` per step (`rotateAlongRing()`; no separate axis buttons). It turns
+  turns (0, 90, 180, 270), then the part tipped about the board's Z axis (90, 180, 270), then about
+  its X axis (90, 180, 270, so a front that faces along the board can point up), then flat again,
+  one undoable `rotate` per step (`rotateAlongRing()`; no separate axis buttons). It turns
   about the part's anchor hole, and a wire end soldered to one of its pins is turned with it by the
   same transform (`lean.ts`, shared with `wire-stack.ts`), so a wired part keeps its wiring attached,
   and its pin tags go through it too (`board-labels.ts`).

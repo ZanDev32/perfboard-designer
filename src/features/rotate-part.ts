@@ -59,26 +59,34 @@ export function rotateSelectedPart() {
 }
 
 // Rotate on an off-board part in the 3D view walks one ring of states: the flat quarter turns
-// first (0, 90, 180, 270), then the part turned about the board's Z axis (90, 180, 270), then flat
-// again. The stored lean is where it is on that ring.
+// (0, 90, 180, 270), then the part tipped about the board's Z axis (90, 180, 270), then about its X
+// axis (90, 180, 270, so a front that faces along the board can point up), then flat again. The
+// stored lean says where it is on that ring. A file holding both angles at once starts the ring
+// again.
+const quarter = (n: number) => ((Math.round(n / 90) * 90) % 360 + 360) % 360;
+const RING = 10;
+
 function ringStep(part: RotatablePart): number {
-  const yaw = ((Math.round(part.rotationAngle / 90) * 90) % 360 + 360) % 360;
-  const roll = ((Math.round((part.lean?.[1] ?? 0) / 90) * 90) % 360 + 360) % 360;
-  if ((part.lean?.[0] ?? 0) === 0 && roll === 0) return yaw / 90;
-  if ((part.lean?.[0] ?? 0) !== 0) return 0;
-  return roll === 90 ? 4 : roll === 180 ? 5 : 6;
+  const yaw = quarter(part.rotationAngle);
+  const pitch = quarter(part.lean?.[0] ?? 0), roll = quarter(part.lean?.[1] ?? 0);
+  if (!pitch && !roll) return yaw / 90;
+  const turn = (a: number) => a === 90 ? 0 : a === 180 ? 1 : 2;
+  if (!pitch) return 4 + turn(roll);
+  if (!roll) return 7 + turn(pitch);
+  return 0;
 }
 
 function ringState(step: number): {yaw: Rotation; lean?: [number, number]} {
   if (step <= 3) return {yaw: (step * 90) as Rotation};
-  return {yaw: 0, lean: [0, step === 4 ? 90 : step === 5 ? 180 : -90]};
+  if (step <= 6) return {yaw: 0, lean: [0, step === 4 ? 90 : step === 5 ? 180 : -90]};
+  return {yaw: 0, lean: [step === 7 ? 90 : step === 8 ? 180 : -90, 0]};
 }
 
 // One step along the ring, as one undoable `rotate`. Refused (and put back) if a quarter turn
 // would take an off-board part onto the board.
 function rotateAlongRing(part: RotatablePart): boolean {
   const from = captureRotation(part);
-  const next = ringState((ringStep(part) + 1) % 7);
+  const next = ringState((ringStep(part) + 1) % RING);
   const to: RotationSnapshot = {...from, rotationAngle: next.yaw};
   if (next.lean) to.lean = next.lean;
   else delete to.lean;
