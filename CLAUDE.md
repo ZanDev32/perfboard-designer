@@ -90,10 +90,12 @@ edits preserve them. MCP validation checks saved requirements only when enabled 
 are given: `expectNets` given for a kept project are saved as its requirements (every other pin
 required unused), replacing any before, and `[]` takes them out with them. A top-level `schematic` field from older editors is read and ignored. Release the
 frontend, MCP and hosted reader together for format-9 files, and for descriptions (version 10),
-parts' own pin names (version 11), build orders (version 12) and requirements' parts to place and
-nets' names (version 14): files holding them still open in older readers, which skip them,
-but the hosted Worker stores projects as its reader reads them, so an older Worker's short links
-would lose them. Version 13 (parts off the board) is refused by older readers, the Worker too.
+parts' own pin names (version 11), build orders (version 12), requirements' parts to place and
+nets' names (version 14), and a jumper's gauge, insulation, width and slack or a part's notes
+(added without raising the version): files holding them still open in older readers, which skip
+them, but the hosted Worker stores projects as its reader reads them, so an older Worker's stored
+copies and short links would lose them silently (a 555 board stored through a Worker from before
+`02c8448` came back without its notes). Version 13 (parts off the board) is refused by older readers, the Worker too.
 
 `ARCHITECTURE.md` (repo root) is the developer guide to all of this, for people: how each part
 works and how to extend it. Keep it in step with this file: a change that makes a section of
