@@ -92,6 +92,10 @@ export const editOp = z.discriminatedUnion("op", [
       .describe("true: a solder path instead of a jumper wire, a trail of solder on the copper side, made as one path (a `path`'s corners and any `via` are its bends). Bare solder joins every hole it runs over, ends, bends and all, and every solder path it touches: run it only over holes it should connect. No color or width."),
     color: z.string().optional(),
     width: z.number().positive().optional(),
+    gauge: z.number().int().min(10).max(40).optional().describe("The jumper's wire gauge in AWG."),
+    insulation: z.string().max(24).optional().describe('Its insulation, a word or two: "PVC", "silicone", "PTFE".'),
+    widthMm: z.number().min(0.1).max(10).optional().describe("Its conductor width in millimetres, for a run whose width matters (an RF trace)."),
+    slackMm: z.number().int().min(0).max(1000).optional().describe("Slack to leave in its cut length, in millimetres."),
     side: wireSide,
   }),
   z.object({
@@ -102,6 +106,10 @@ export const editOp = z.discriminatedUnion("op", [
     via: z.array(hole).optional().describe("Its bends, replacing the ones it has; [] makes it straight. Left out, its bends stay."),
     color: z.string().optional(),
     width: z.number().positive().optional(),
+    gauge: z.number().int().min(10).max(40).optional().describe("Its gauge in AWG; leave it out to keep the one it has."),
+    insulation: z.string().max(24).optional().describe('Its insulation; "" takes it off.'),
+    widthMm: z.number().min(0.1).max(10).optional().describe("Its conductor width in mm; left out, it stays."),
+    slackMm: z.number().int().min(0).max(1000).optional().describe("Slack in its cut length, in mm; left out, it stays."),
     side: wireSide,
   }),
   z.object({

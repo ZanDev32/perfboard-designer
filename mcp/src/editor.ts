@@ -12,6 +12,8 @@ export {
 } from "../../src/project-file/project-file";
 export {holesAlong, isSolderPath, solderPathHoles, wireLegs, wirePoints} from "../../src/project-file/wire-path";
 export {ProjectFileError, readCustomPart, readProjectFile} from "../../src/project-file/read-project-file";
+export {keptGauge, keptInsulation, keptSlackMm, keptWidthMm, MAX_INSULATION_LENGTH, MAX_SLACK_MM} from "../../src/project-file/wire-gauge";
+export {wireLengthMm} from "../../src/project-file/wire-length";
 export {BoardRefs, isValidRef, type PartKind} from "../../src/project-file/part-refs";
 export {isModuleCategory, isModulePart} from "../../src/parts/ic-package";
 export {type Box, partPins, type PartPins, type PlacedPin} from "../../src/project-file/pin-positions";

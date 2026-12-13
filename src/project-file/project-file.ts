@@ -115,6 +115,12 @@ export interface SavedWire {
   // A jumper's insulation colour and thickness (drawing px). A solder path has neither.
   color?: string;
   width?: number;
+  // A jumper's conductor width in mm (version 14 files and later only carry it), for a run whose
+  // width matters, an RF trace say; and how much slack to leave in its cut length, in mm. Both are
+  // optional, older readers skip them, and the routed length and cut length are derived
+  // (wire-length.ts).
+  widthMm?: number;
+  slackMm?: number;
   // A jumper's gauge in AWG (10 to 40, e.g. 22): the wire it's cut from. Not the drawing
   // thickness above. Older readers skip it, so it never raises a file's version.
   gauge?: number;

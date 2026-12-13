@@ -55,11 +55,15 @@ export function WireSection() {
 function WireMeta({line}: {line: ILine}) {
   const [gauge, setGauge] = useState(line.gauge === undefined ? "" : String(line.gauge));
   const [insulation, setInsulation] = useState(line.insulation ?? "");
+  const [widthMm, setWidthMm] = useState(line.widthMm === undefined ? "" : String(line.widthMm));
+  const [slackMm, setSlackMm] = useState(line.slackMm === undefined ? "" : String(line.slackMm));
 
   // A different wire (or an edit from elsewhere) shows its own values again.
   useEffect(() => {
     setGauge(line.gauge === undefined ? "" : String(line.gauge));
     setInsulation(line.insulation ?? "");
+    setWidthMm(line.widthMm === undefined ? "" : String(line.widthMm));
+    setSlackMm(line.slackMm === undefined ? "" : String(line.slackMm));
   }, [line]);
 
   const length = Math.round(wireLengthMm({
@@ -74,6 +78,8 @@ function WireMeta({line}: {line: ILine}) {
     } else if (e.key === "Escape") {
       setGauge(line.gauge === undefined ? "" : String(line.gauge));
       setInsulation(line.insulation ?? "");
+      setWidthMm(line.widthMm === undefined ? "" : String(line.widthMm));
+      setSlackMm(line.slackMm === undefined ? "" : String(line.slackMm));
     }
   };
 
@@ -92,7 +98,21 @@ function WireMeta({line}: {line: ILine}) {
           value={insulation} onChange={e => setInsulation(e.target.value)}
           onBlur={() => setSelectedWireMeta({insulation})} onKeyDown={key(() => setSelectedWireMeta({insulation}))}/>
       </label>
-      <p className="wire-facts">{length} mm{amps === undefined ? "" : ` · ${amps} A`}</p>
+      <label className="board-off-space">
+        <span>Width</span>
+        <input type="text" inputMode="decimal" maxLength={4} aria-label="Wire width in mm" placeholder="2.0"
+          value={widthMm} onChange={e => setWidthMm(e.target.value)}
+          onBlur={() => setSelectedWireMeta({widthMm})} onKeyDown={key(() => setSelectedWireMeta({widthMm}))}/>
+        <span>mm</span>
+      </label>
+      <label className="board-off-space">
+        <span>Slack</span>
+        <input type="text" inputMode="numeric" maxLength={4} aria-label="Wire slack in mm" placeholder="5"
+          value={slackMm} onChange={e => setSlackMm(e.target.value)}
+          onBlur={() => setSelectedWireMeta({slackMm})} onKeyDown={key(() => setSelectedWireMeta({slackMm}))}/>
+        <span>mm</span>
+      </label>
+      <p className="wire-facts">{length} mm{amps === undefined ? "" : ` · ${amps} A`}{line.widthMm === undefined ? "" : ` · ${line.widthMm} mm wide`}{line.slackMm === undefined ? "" : ` · cut ${length + line.slackMm} mm`}</p>
     </div>
   );
 }

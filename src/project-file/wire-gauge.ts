@@ -32,3 +32,17 @@ const CURRENT_AMPS: Record<number, number> = {
 export function wireCurrentRating(awg: number): number | undefined {
   return CURRENT_AMPS[awg];
 }
+
+// A stated conductor width in mm, one decimal place, from 0.1 to 10: the widths a hand-cut trace or
+// a ribbon conductor has. Undefined otherwise, so a bad value is dropped.
+export function keptWidthMm(value: unknown): number | undefined {
+  const width = Math.round(Number(value) * 10) / 10;
+  return Number.isFinite(width) && width >= 0.1 && width <= 10 ? width : undefined;
+}
+
+// Slack to leave in a wire's cut length, in mm: 0 to 1000, whole millimetres. Undefined otherwise.
+export const MAX_SLACK_MM = 1000;
+export function keptSlackMm(value: unknown): number | undefined {
+  const slack = Math.round(Number(value));
+  return Number.isInteger(slack) && slack >= 0 && slack <= MAX_SLACK_MM ? slack : undefined;
+}

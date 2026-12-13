@@ -8,7 +8,7 @@ import {HistoryState} from "../state/HistoryState";
 import {LineState} from "../state/LineState";
 import type {ILine} from "../interfaces/line.interface";
 import type {WireSide} from "../project-file/project-file";
-import {keptGauge, keptInsulation} from "../project-file/wire-gauge";
+import {keptGauge, keptInsulation, keptSlackMm, keptWidthMm} from "../project-file/wire-gauge";
 
 // The wire tool and the solder path tool, and how wires look: the colour and thickness new wires
 // get, and the selected wire's.
@@ -52,7 +52,7 @@ export function moveSelectedWireToSide(side: WireSide) {
 // The selected jumper's gauge (SavedWire.gauge, AWG) or insulation (SavedWire.insulation), as one
 // undoable replace. A value wire-gauge.ts doesn't keep (an empty box, a gauge out of range) takes
 // the field off. A solder path has neither.
-export function setSelectedWireMeta(meta: {gauge?: number | string; insulation?: string}) {
+export function setSelectedWireMeta(meta: {gauge?: number | string; insulation?: string; widthMm?: number | string; slackMm?: number | string}) {
   const line = SelectionState.line;
   if (!line || line.kind === "solder") return;
   const next: ILine = {...line};
@@ -66,7 +66,18 @@ export function setSelectedWireMeta(meta: {gauge?: number | string; insulation?:
     if (insulation === undefined) delete next.insulation;
     else next.insulation = insulation;
   }
-  if (next.gauge === line.gauge && next.insulation === line.insulation) return;
+  if ("widthMm" in meta) {
+    const widthMm = keptWidthMm(meta.widthMm);
+    if (widthMm === undefined) delete next.widthMm;
+    else next.widthMm = widthMm;
+  }
+  if ("slackMm" in meta) {
+    const slackMm = keptSlackMm(meta.slackMm);
+    if (slackMm === undefined) delete next.slackMm;
+    else next.slackMm = slackMm;
+  }
+  if (next.gauge === line.gauge && next.insulation === line.insulation
+    && next.widthMm === line.widthMm && next.slackMm === line.slackMm) return;
   LineState.lines[LineState.lines.indexOf(line)] = next;
   HistoryState.record({type: "replace", kind: "line", removed: [line], added: [next]});
   SelectionState.current = {kind: "line", line: next};

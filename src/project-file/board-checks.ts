@@ -57,6 +57,9 @@ export type BoardProblem = {level: CheckLevel} & (
   // Wires, by their place in project.wires.
   | {kind: "zero-length-wire"; wire: number; at: GridPos}
   | {kind: "duplicate-wire"; wire: number; first: number; from: GridPos; to: GridPos}
+  // Jumpers on one net that state different conductor widths (SavedWire.widthMm): a run of one
+  // width, one trace.
+  | {kind: "wire-width-mixed"; wires: number[]; widths: number[]}
   | {kind: "wire-end-loose"; wire: number; at: GridPos; offBoard: boolean}
   | {kind: "socket-taken"; wire: number; header: string; pin: number; part: string}
   | {kind: "pin-plugged-twice"; wires: number[]; ref: string; pin: number}
@@ -117,6 +120,7 @@ export function checkBoard(project: ProjectFile, netlist: Netlist = computeNets(
   for (const short of shortedParts(project, netlist)) {
     if (!oneHole.has(short.ref)) board.problems.push({level: "warning", kind: "part-shorted", ...short});
   }
+  checkWireWidths(board);
   const loose = checkLoosePins(board);
   checkStrayWires(board, loose);
   for (const short of shortedRails(project, netlist)) board.problems.push({level: "warning", kind: "rails-shorted", ...short});
@@ -146,6 +150,8 @@ export function problemPlaces(problem: BoardProblem, project: ProjectFile): {hol
     return {holes: [problem.at], wires: [problem.wire]};
   case "duplicate-wire":
     return {holes: [problem.from, problem.to], wires: [problem.first, problem.wire]};
+  case "wire-width-mixed":
+    return {holes: [], wires: problem.wires};
   case "socket-taken":
     return {holes: [project.wires[problem.wire].from, project.wires[problem.wire].to], wires: [problem.wire]};
   case "pin-plugged-twice":
@@ -413,6 +419,16 @@ function definitionStandsOff(project: ProjectFile, part: PartPins): boolean | un
     return def?.wiresUnder === true;
   }
   return true;
+}
+
+// One net, one width: jumpers that state a conductor width must agree on it (a trace that changes
+// width is two traces).
+function checkWireWidths({project, nets, problems}: Board) {
+  for (const net of nets.nets) {
+    const stated = net.wires.filter(i => !isSolderPath(project.wires[i]) && project.wires[i].widthMm !== undefined);
+    const widths = [...new Set(stated.map(i => project.wires[i].widthMm as number))].sort((a, b) => a - b);
+    if (widths.length > 1) problems.push({level: "warning", kind: "wire-width-mixed", wires: stated, widths});
+  }
 }
 
 // Pins on no net with another pin: a two-lead part's can't be left so, and a chip's seldom are.

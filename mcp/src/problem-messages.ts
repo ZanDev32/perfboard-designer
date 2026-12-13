@@ -41,6 +41,8 @@ export function problemMessage(problem: BoardProblem, project: ProjectFile, wire
     return `${problem.refs[0]} and ${problem.refs[1]} overlap: their bodies would sit on top of each other.`;
   case "zero-length-wire":
     return `${wire(problem.wire)} starts and ends in hole ${showHole(problem.at)}.`;
+  case "wire-width-mixed":
+    return `wires ${problem.wires.map(i => `[${i}]`).join(", ")} share a net but state different widths (${problem.widths.join(" mm, ")} mm): a run has one width.`;
   case "duplicate-wire":
     return `${wire(problem.wire)} runs between the same holes as ${wire(problem.first)}, ${showHole(problem.from)} and ${showHole(problem.to)}: remove one.`;
   case "wire-end-loose": {

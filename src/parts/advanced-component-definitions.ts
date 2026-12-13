@@ -356,14 +356,14 @@ function membraneKeypad(columns: number): AdvancedComponentDefinition {
 
 export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   {
-    id: "transistor", refPrefix: "Q", category: "semiconductors.transistors", name: "Transistor (TO-92)", fallbackLabel: "Q",
+    id: "transistor", wiresUnder: false, refPrefix: "Q", category: "semiconductors.transistors", name: "Transistor (TO-92)", fallbackLabel: "Q",
     keywords: ["bjt", "npn", "pnp", "to-92", "2n2222", "bc547"],
     pinOffsets: INLINE_3_PINS,
     bodyOutline: TRANSISTOR_BODY_OUTLINE, iconFillsBody: true,
     pinLabelOffset: TRANSISTOR_PIN_LABEL_OFFSET
   },
   {
-    id: "mosfet", refPrefix: "Q", category: "semiconductors.transistors", buildStage: "medium", name: "MOSFET (TO-220)", fallbackLabel: "MOS",
+    id: "mosfet", wiresUnder: false, refPrefix: "Q", category: "semiconductors.transistors", buildStage: "medium", name: "MOSFET (TO-220)", fallbackLabel: "MOS",
     keywords: ["fet", "to-220", "irf"],
     pinOffsets: INLINE_3_PINS,
     bodyOutline: MOSFET_BODY_OUTLINE, iconFillsBody: true,
@@ -405,14 +405,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     pinLabelOffset: {dx: 0, dy: -0.8}
   },
   {
-    id: "slide-switch", refPrefix: "SW", category: "switches", name: "Slide Switch (SPDT, formed 2.54 mm)", fallbackLabel: "SPDT", symbol: "switch-spdt",
+    id: "slide-switch", wiresUnder: false, refPrefix: "SW", category: "switches", name: "Slide Switch (SPDT, formed 2.54 mm)", fallbackLabel: "SPDT", symbol: "switch-spdt",
     keywords: ["on on", "selector", "js102011cqn", "switch"],
     pinOffsets: INLINE_3_PINS, pinLabels: ["1", "COM", "3"],
     bodyOutline: rectangularOutline(-0.67, -0.69, 2.67, 0.69), iconFillsBody: true,
     pinLabelOffset: {dx: 0, dy: -1}
   },
   {
-    id: "regulator-7805", refPrefix: "U", category: "ics.power", name: "7805 Voltage Regulator (TO-220)", fallbackLabel: "7805",
+    id: "regulator-7805", wiresUnder: false, refPrefix: "U", category: "ics.power", name: "7805 Voltage Regulator (TO-220)", fallbackLabel: "7805",
     keywords: ["lm7805", "lm340", "5v", "linear", "power supply"],
     iconFile: "mosfet.svg",
     pinOffsets: INLINE_3_PINS, pinLabels: ["IN", "GND", "OUT"],
@@ -420,7 +420,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     pinLabelOffset: MOSFET_PIN_LABEL_OFFSET, valueLabelOffset: MOSFET_VALUE_LABEL_OFFSET
   },
   {
-    id: "regulator-lm317", refPrefix: "U", category: "ics.power", name: "LM317 Adjustable Regulator (TO-220)", fallbackLabel: "LM317",
+    id: "regulator-lm317", wiresUnder: false, refPrefix: "U", category: "ics.power", name: "LM317 Adjustable Regulator (TO-220)", fallbackLabel: "LM317",
     keywords: ["voltage regulator", "linear", "power supply", "adjustable"],
     iconFile: "mosfet.svg",
     pinOffsets: INLINE_3_PINS, pinLabels: ["ADJ", "OUT", "IN"],
@@ -428,7 +428,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     pinLabelOffset: MOSFET_PIN_LABEL_OFFSET, valueLabelOffset: MOSFET_VALUE_LABEL_OFFSET
   },
   {
-    id: "trimmer", refPrefix: "RV", category: "passives.resistors", buildStage: "medium", name: "Trimmer Potentiometer (3296W)", fallbackLabel: "TRIM", symbol: "potentiometer",
+    id: "trimmer", wiresUnder: false, refPrefix: "RV", category: "passives.resistors", buildStage: "medium", name: "Trimmer Potentiometer (3296W)", fallbackLabel: "TRIM", symbol: "potentiometer",
     keywords: ["trimpot", "preset", "multiturn", "variable resistor", "adjustment"],
     pinOffsets: INLINE_3_PINS, pinLabels: ["CCW", "W", "CW"],
     bodyOutline: rectangularOutline(-0.88, -0.95, 2.88, 0.95), iconFillsBody: true,
@@ -480,14 +480,14 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     bodyOutline: RGB_LED_OUTLINE, iconFillsBody: true, pinLabelOffset: {dx: 0, dy: -1.45}
   },
   {
-    id: "crystal-hc49", refPrefix: "Y", category: "passives.timing", name: "Quartz Crystal (HC-49/US, formed 5.08 mm)", fallbackLabel: "XTAL", symbol: "crystal",
+    id: "crystal-hc49", wiresUnder: false, refPrefix: "Y", category: "passives.timing", name: "Quartz Crystal (HC-49/US, formed 5.08 mm)", fallbackLabel: "XTAL", symbol: "crystal",
     keywords: ["crystal", "quartz", "oscillator", "clock", "frequency", "mhz"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 2, dy: 0}],
     bodyOutline: rectangularOutline(-1.234, -0.915, 3.234, 0.915), iconFillsBody: true,
     pinLabelOffset: {dx: 0, dy: -1.22}, freeFormValue: true
   },
   {
-    id: "ceramic-resonator", refPrefix: "Y", category: "passives.timing", name: "Ceramic Resonator (CSTLS, formed 2.54 mm)", fallbackLabel: "RES",
+    id: "ceramic-resonator", wiresUnder: false, refPrefix: "Y", category: "passives.timing", name: "Ceramic Resonator (CSTLS, formed 2.54 mm)", fallbackLabel: "RES",
     keywords: ["clock", "oscillator", "frequency", "murata", "cstls4m00g53", "mhz"],
     pinOffsets: INLINE_3_PINS, pinLabels: ["OUT", "GND", "IN"],
     bodyOutline: rectangularOutline(-0.575, -0.591, 2.575, 0.591), iconFillsBody: true,
@@ -508,7 +508,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     pinLabelOffset: {dx: 0, dy: -0.9}, unit: "Ω", freeFormValue: true
   },
   {
-    id: "film-capacitor", refPrefix: "C", category: "passives.capacitors", name: "Film Capacitor (MKS 2, formed 5.08 mm)", fallbackLabel: "FILM", symbol: "capacitor",
+    id: "film-capacitor", wiresUnder: false, refPrefix: "C", category: "passives.capacitors", name: "Film Capacitor (MKS 2, formed 5.08 mm)", fallbackLabel: "FILM", symbol: "capacitor",
     keywords: ["polyester", "pet", "box", "nonpolar", "wima", "capacitor"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 2, dy: 0}],
     bodyOutline: rectangularOutline(-0.417, -0.492, 2.417, 0.492), iconFillsBody: true,
@@ -542,7 +542,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   {
     // Schurter OGN 0031.8201: 22.5 mm pin distance, which lands within 0.2 mm of a hole at
     // each end of a 9-hole (22.86 mm) span.
-    id: "fuse-holder", refPrefix: "F", category: "passives.protection", name: "Fuse Holder (5×20 mm, OGN, 9-hole span)", fallbackLabel: "FUSE", symbol: "fuse",
+    id: "fuse-holder", wiresUnder: false, refPrefix: "F", category: "passives.protection", name: "Fuse Holder (5×20 mm, OGN, 9-hole span)", fallbackLabel: "FUSE", symbol: "fuse",
     keywords: ["fuse", "fuseholder", "5x20", "glass fuse", "schurter", "protection", "overcurrent"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 9, dy: 0}],
     bodyOutline: rectangularOutline(-0.6, -0.95, 9.6, 0.95), iconFillsBody: true,
@@ -572,7 +572,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   },
   {
     // Omron B3F-1000: pins 6.5 × 4.5 mm apart, formed to the same 3 × 2 hole span as the KSA.
-    id: "tactile-6x6", refPrefix: "SW", category: "switches", name: "Tactile Switch (6 × 6 mm, formed)", fallbackLabel: "BTN",
+    id: "tactile-6x6", wiresUnder: false, refPrefix: "SW", category: "switches", name: "Tactile Switch (6 × 6 mm, formed)", fallbackLabel: "BTN",
     keywords: ["tactile", "momentary", "push button", "tact", "b3f", "6x6"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 3, dy: 0}, {dx: 3, dy: 2}, {dx: 0, dy: 2}],
     bodyOutline: rectangularOutline(0.32, -0.18, 2.68, 2.18), iconFillsBody: true
@@ -1057,7 +1057,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   {
     // BD135-BD140 and the like, driver transistors for an amp's output stage: 2.28 mm pitch formed to
     // 2.54 mm. Not the TO-220's pin order. Metal side to the back.
-    id: "transistor-to126", refPrefix: "Q", category: "semiconductors.transistors", buildStage: "medium", name: "Transistor (TO-126, ECB, formed)", fallbackLabel: "BD",
+    id: "transistor-to126", wiresUnder: false, refPrefix: "Q", category: "semiconductors.transistors", buildStage: "medium", name: "Transistor (TO-126, ECB, formed)", fallbackLabel: "BD",
     keywords: ["bd139", "bd140", "bd135", "bd136", "mje340", "to-126", "npn", "pnp", "driver", "audio"],
     pinOffsets: INLINE_3_PINS, pinLabels: ["E", "C", "B"],
     bodyOutline: rectangularOutline(-0.575, -0.63, 2.575, 0.63), iconFillsBody: true,

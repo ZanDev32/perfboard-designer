@@ -64,6 +64,8 @@ export function savedWire(line: ILine): SavedWire {
       ...(line.width ? {width: line.width} : {}),
       ...(line.gauge !== undefined ? {gauge: line.gauge} : {}),
       ...(line.insulation ? {insulation: line.insulation} : {}),
+      ...(line.widthMm !== undefined ? {widthMm: line.widthMm} : {}),
+      ...(line.slackMm !== undefined ? {slackMm: line.slackMm} : {}),
       ...(line.side === "bottom" ? {side: "bottom" as const} : {}),
     }),
   };

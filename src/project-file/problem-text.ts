@@ -64,6 +64,8 @@ export function problemText(problem: BoardProblem, project: ProjectFile): Proble
     return {title: `${problem.refs[0]} and ${problem.refs[1]} overlap`, detail: "Their bodies would sit on top of each other.", refs: [...problem.refs]};
   case "zero-length-wire":
     return {title: `A wire starts and ends in ${hole(problem.at)}`, detail: "It joins nothing: delete it.", refs: []};
+  case "wire-width-mixed":
+    return {title: `One net, two wire widths`, detail: `${problem.widths.map(w => `${w} mm`).join(" and ")} on the same net: a run has one width.`, refs: []};
   case "duplicate-wire":
     return {title: `Two wires run from ${hole(problem.from)} to ${hole(problem.to)}`, detail: "One of them is enough: delete the other.", refs: []};
   case "wire-end-loose":

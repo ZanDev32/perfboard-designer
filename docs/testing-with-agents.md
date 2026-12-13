@@ -65,7 +65,7 @@ The examples, as the editor reads them (nets join two or more pins, as the Nets 
 | `board-checks-stripboard.json` | stripboard 24×14 | 7 | 2 | 7 | 2 |
 
 The two `board-checks-*.json` boards are made of deliberate mistakes, one of each kind the board
-checks find (`src/project-file/board-checks.ts`): opened, the Nets panel shows 17 problems (5 of
+checks find (`src/project-file/board-checks.ts`): opened, the Nets panel shows 18 problems (5 of
 them errors), 3 notes under Worth a look, 1 part in backwards, 10 pins not connected and 1 wire
 connecting no pins on the perfboard one, and 4 problems and 1 note on the stripboard one. The MCP
 server's `validate_project` reports the same, worded for agents.

@@ -13,10 +13,13 @@ browser/MCP parts receive UUIDs. Constructors give duplicates fresh IDs, loading
 and serialization preserves them. IDs are project-scoped. A top-level `schematic` field written
 by older editors is ignored on load and not saved again.
 
-A jumper may also carry its own `gauge` (AWG, 10 to 40) and `insulation` (a few words, "PVC"),
-added after version 14: both are optional and older readers skip them, so they never raise a
-file's version. Its routed length in mm and the current that gauge carries in chassis wiring are
-derived, not saved (`wire-length.ts`, `wire-gauge.ts`).
+A jumper may also carry its own `gauge` (AWG, 10 to 40), `insulation` (a few words, "PVC"),
+`widthMm` (a stated conductor width, 0.1 to 10 mm, for a run whose width matters) and `slackMm`
+(slack in its cut length), added after version 14: all optional, older readers skip them, so they
+never raise a file's version. Its routed length in mm, its cut length (routed plus slack) and the
+current that gauge carries in chassis wiring are derived, not saved (`wire-length.ts`,
+`wire-gauge.ts`). Jumpers on one net stating different widths are a warning (`wire-width-mixed`: a
+run has one width).
 
 Version 9 adds a jumper's optional `side: "bottom"` (the solder side; absent is the top), the
 only thing that raises a file to 9 on its own. Version 8 adds optional independent `requirements`, defined and checked by
@@ -834,8 +837,8 @@ MCP server.
   in `requirements.ts`. It holds grid
   `[col, row]` positions, the board type with a stripboard's strips and cuts, only holes with notes,
   wires with the corners they bend at (`via`), what they are (`kind`: absent for a jumper,
-  whose corners are bends and never joints, `"solder"` for a solder path), a jumper's `gauge` and
-  `insulation` when given, per-kind part arrays
+  whose corners are bends and never joints, `"solder"` for a solder path), a jumper's `gauge`,
+  `insulation`, `widthMm` and `slackMm` when given, per-kind part arrays
   with refs (a custom module with its whole spec, a fixed-pin part's own pin names), and the
   user's custom ICs. It's written to be read by people and programs: facts only, nothing derivable
   (no nets, strip segments or resolved pin positions).
@@ -1081,8 +1084,8 @@ they never disagree.
   solder well), overlapping bodies, duplicate wires, a wire end in an empty hole (on a perfboard)
   or a cut one, a pin in a cut hole, two plugs on one pin, a part shorted out, supply rails shorted,
   a part in backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no
-  pins, a wire running under a chip's body (a part's definition says whether it does, `wiresUnder`:
-  a module or dev board stands on header pins, so it's left alone).
+  pins, jumpers sharing a net but stating different conductor widths, a wire running under a part's body known to sit flush (a chip not in female headers, or a
+  definition saying `wiresUnder: false`: transistors, TO-220s, crystals, relays and the like).
 - **Notes** are worth a look but often meant: a wire passing or bending over a pin or a wire's end
   it doesn't join, a strip joining a chip's own pins, wires crossing.
 - A wire ending under a part's body isn't judged; a leg passing under one is a warning only where

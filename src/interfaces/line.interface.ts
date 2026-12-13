@@ -14,6 +14,9 @@ export interface ILine {
   // A jumper's gauge in AWG and its insulation (SavedWire.gauge, SavedWire.insulation).
   gauge?: number;
   insulation?: string;
+  // The conductor's width in mm and the slack left in its cut length (SavedWire.widthMm, slackMm).
+  widthMm?: number;
+  slackMm?: number;
   // A jumper's face (SavedWire.side): absent, the top.
   side?: WireSide;
 }

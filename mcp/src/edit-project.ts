@@ -3,6 +3,7 @@ import {
   fileVersionFor, GridPos, isSolderPath, isValidRef, keptPinNames, MAX_CUSTOM_PART_SIDE, MAX_DESCRIPTION_LENGTH, MAX_PIN_NAME_LENGTH, partPins,
   pinName, type PinNames, pluggedParts, ProjectFile, readCustomPart, readDescription, type SavedAdvancedComponent, SavedCustomIc, SavedWire,
   shapedPartSpec, isModulePart, isInWorkspace, isOnBoard, MAX_OFF_BOARD_SPACE, offBoardSpace, resizedPlaces, straddlesEdge, wirePoints,
+  keptGauge, keptInsulation, keptSlackMm, keptWidthMm,
 } from "./editor";
 import {findPart, icEntry, noSuchPart} from "./parts";
 import {findPin, pinsByRef} from "./expected-nets";
@@ -470,6 +471,33 @@ type WireEnd = readonly number[] | string;
 // A new jumper's face: only "bottom" is written, as the file leaves the top unsaid.
 const sideOf = (op: {side?: "top" | "bottom"}): Pick<SavedWire, "side"> => op.side === "bottom" ? {side: "bottom"} : {};
 
+// The jumper facts an op gives: gauge, insulation, stated width and slack, each kept only when it's
+// a value the file may hold. Left out, they're absent from the result.
+function wireFacts(op: {gauge?: number; insulation?: string; widthMm?: number; slackMm?: number}): Partial<SavedWire> {
+  const facts: Partial<SavedWire> = {};
+  if (op.gauge !== undefined) {
+    const gauge = keptGauge(op.gauge);
+    if (gauge === undefined) throw new OpError("`gauge` is an AWG from 10 to 40.");
+    facts.gauge = gauge;
+  }
+  if (op.insulation) {
+    const insulation = keptInsulation(op.insulation);
+    if (insulation === undefined) throw new OpError("`insulation` is a word or two, up to 24 characters.");
+    facts.insulation = insulation;
+  }
+  if (op.widthMm !== undefined) {
+    const widthMm = keptWidthMm(op.widthMm);
+    if (widthMm === undefined) throw new OpError("`widthMm` is a conductor width from 0.1 to 10 mm.");
+    facts.widthMm = widthMm;
+  }
+  if (op.slackMm !== undefined) {
+    const slackMm = keptSlackMm(op.slackMm);
+    if (slackMm === undefined) throw new OpError("`slackMm` is 0 to 1000 whole millimetres.");
+    facts.slackMm = slackMm;
+  }
+  return facts;
+}
+
 function addWire(project: ProjectFile, op: Op<"add_wire">): string {
   if (op.path && (op.from || op.to)) throw new OpError("Give either `path` or `from` and `to`, not both.");
   if (op.solder) return addSolderPath(project, op);
@@ -485,7 +513,7 @@ function addWire(project: ProjectFile, op: Op<"add_wire">): string {
   for (let i = 1; i < corners.length; i++) {
     project.wires.push({
       from: corners[i - 1].at, to: corners[i].at,
-      ...(op.color ? {color: op.color} : {}), ...(op.width ? {width: op.width} : {}), ...sideOf(op),
+      ...(op.color ? {color: op.color} : {}), ...(op.width ? {width: op.width} : {}), ...sideOf(op), ...wireFacts(op),
     });
   }
   const made = corners.length - 1;
@@ -500,7 +528,7 @@ function addBentWire(project: ProjectFile, op: Op<"add_wire">, fromEnd: WireEnd,
   const to = wireEndAt(project, toEnd, "`to`");
   const wire: SavedWire = {
     from: from.at, to: to.at, ...withBends(project, from.at, to.at, via),
-    ...(op.color ? {color: op.color} : {}), ...(op.width ? {width: op.width} : {}), ...sideOf(op),
+    ...(op.color ? {color: op.color} : {}), ...(op.width ? {width: op.width} : {}), ...sideOf(op), ...wireFacts(op),
   };
   project.wires.push(wire);
   return `Added wires[${project.wires.length - 1}] from ${from.said} to ${to.said}${bendsSaid(wire)}.`;
@@ -510,6 +538,9 @@ function addBentWire(project: ProjectFile, op: Op<"add_wire">, fromEnd: WireEnd,
 // rest of its holes, so a path's corners are just bends here.
 function addSolderPath(project: ProjectFile, op: Op<"add_wire">): string {
   if (op.color !== undefined || op.width !== undefined) throw new OpError("A solder path is bare solder: it takes no `color` or `width`.");
+  if (op.gauge !== undefined || op.insulation !== undefined || op.widthMm !== undefined || op.slackMm !== undefined) {
+    throw new OpError("A solder path is bare solder: it has no gauge, insulation, stated width or slack.");
+  }
   if (op.side !== undefined) throw new OpError("A solder path is always on the copper side: `side` is for jumper wires.");
   if (op.path && op.via) throw new OpError("Give a solder path's bends as `path` or as `via` with `from` and `to`, not both.");
   const given = op.path ?? (op.from && op.to ? [op.from, ...(op.via ?? []), op.to] : undefined);
@@ -544,12 +575,17 @@ function updateWire(project: ProjectFile, op: Op<"update_wire">): string {
   if (isSolderPath(project.wires[i]) && (op.color !== undefined || op.width !== undefined)) {
     throw new OpError(`wires[${i}] is a solder path: it has no \`color\` or \`width\`.`);
   }
+  if (isSolderPath(project.wires[i]) && (op.gauge !== undefined || op.insulation !== undefined || op.widthMm !== undefined || op.slackMm !== undefined)) {
+    throw new OpError(`wires[${i}] is a solder path: it has no gauge, insulation, stated width or slack.`);
+  }
   if (isSolderPath(project.wires[i]) && op.side !== undefined) throw new OpError(`wires[${i}] is a solder path: it's always on the copper side.`);
   const updated: SavedWire = {
     ...project.wires[i], ...(from ? {from: from.at} : {}), ...(to ? {to: to.at} : {}),
     ...(op.color !== undefined ? {color: op.color} : {}), ...(op.width !== undefined ? {width: op.width} : {}),
+    ...wireFacts(op),
   };
   if (!updated.color) delete updated.color;
+  if (op.insulation === "") delete updated.insulation;
   if (op.side === "top") delete updated.side;
   if (op.side === "bottom") updated.side = "bottom";
   if (sameHole(updated.from, updated.to)) throw new OpError(`The wire would start and end in hole ${showHole(updated.from)}.`);

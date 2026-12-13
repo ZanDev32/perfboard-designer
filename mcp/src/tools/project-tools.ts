@@ -78,7 +78,7 @@ export function registerProjectTools(server: McpServer) {
 
   server.registerTool("get_project", {
     title: "Get project",
-    description: "The whole project file of a project kept here, as the editor would save it (through version 8, preserving component identities and optional requirements), one entry per line.",
+    description: "The whole project file of a project kept here, as the editor would save it (through version 14, preserving component identities, optional requirements, a part's lean and a jumper's gauge, insulation, widthMm and slackMm), one entry per line.",
     inputSchema: {projectId: z.string()},
     annotations: {readOnlyHint: true, destructiveHint: false, openWorldHint: false},
   }, async ({projectId}) => {
