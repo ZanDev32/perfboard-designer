@@ -201,3 +201,20 @@ https://projects.perfboarddesigner.com/mcp; a local one is `cd mcp && bun run bu
 - After a deploy, a browser may still hold the old `app/index.html` for a few minutes, pointing at
   scripts the deploy removed. The page then says it couldn't load the editor: reload before judging
   a deploy.
+
+## Checking an MCP server change before a deploy
+
+`mcp/` builds its own server, and the self-host Worker's build bundles `../src/**`; a working tree with
+another session's uncommitted work in it therefore builds a `dist/` that is not the commit. Build the
+commit itself in a clean worktree and drive that:
+
+```bash
+git worktree add /tmp/pb-clean <commit>
+cd /tmp/pb-clean/mcp && bun run build
+node dist/server.js          # a stdio MCP server, no wrangler and no deploy
+git worktree remove /tmp/pb-clean
+```
+
+Point the client at that `dist/server.js` and run the tools against a stored board (a `projects.` URL
+fetched into `project`, a netlist file's text into `netlist`) — the same server the Worker would
+serve, from the commit you mean.
