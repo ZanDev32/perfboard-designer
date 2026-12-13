@@ -12,7 +12,8 @@ routes = [
   { pattern = "projects.fauzanbasalamah.me", custom_domain = true },
   # The MCP endpoint and the pictures it links, on the editor's own origin: the Worker answers
   # these paths at Cloudflare's edge, before the tunnel reaches the static site.
-  { pattern = "perfboard.fauzanbasalamah.me/mcp*", zone_name = "fauzanbasalamah.me" },
+  # Exactly /mcp: a wildcard would also swallow the /mcp-server/ page.
+  { pattern = "perfboard.fauzanbasalamah.me/mcp", zone_name = "fauzanbasalamah.me" },
   # One wildcard: an exact-path route here misses requests that carry a query string.
   { pattern = "perfboard.fauzanbasalamah.me/render*", zone_name = "fauzanbasalamah.me" },
 ]
