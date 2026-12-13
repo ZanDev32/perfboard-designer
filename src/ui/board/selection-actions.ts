@@ -24,7 +24,7 @@ import type {IconName} from "../components/Icon";
 // bar over the board and the context menu offer the same actions, each only where it applies.
 
 export type SelectionAction = "wire" | "solder" | "connect" | "rotate" | "turn-round" | "length" | "color" | "straighten" | "to-bottom" | "to-top" | "value" | "pin-names" | "note"
-  | "duplicate" | "select-more" | "delete";
+  | "part-notes" | "duplicate" | "select-more" | "delete";
 
 // How each action shows: its icon, and its labels in the selection bar and the context menu.
 export const ACTIONS: Record<SelectionAction, {icon: IconName; label: string; title: string; menuLabel: string; key?: string}> = {
@@ -41,6 +41,7 @@ export const ACTIONS: Record<SelectionAction, {icon: IconName; label: string; ti
   value: {icon: "value", label: "Value", title: "Set value", menuLabel: "Set Value"},
   "pin-names": {icon: "tag", label: "Pin names", title: "Name this part's pins", menuLabel: "Pin Names…"},
   note: {icon: "note", label: "Note", title: "Add or edit a note", menuLabel: "Add/Edit Note"},
+  "part-notes": {icon: "note", label: "Notes", title: "A note for the builder: what the board can't show", menuLabel: "Part Notes…"},
   duplicate: {icon: "duplicate", label: "Duplicate", title: "Duplicate (Ctrl+D)", menuLabel: "Duplicate", key: "Ctrl+D"},
   "select-more": {icon: "select-more", label: "Select more", title: "Click or tap more parts and wires to add them (or Shift-click)", menuLabel: "Select More"},
   delete: {icon: "trash", label: "Delete", title: "Delete (Del)", menuLabel: "Delete", key: "Del"},
@@ -74,6 +75,7 @@ export function availableActions(): SelectionAction[] {
   if (part.kind === "standard-component" && isLed(part.definitionId)) actions.push("color");
   if (part.kind !== "ic") actions.push("value");
   if (canRenamePins(part)) actions.push("pin-names");
+  actions.push("part-notes");
   actions.push("duplicate", "select-more", "delete");
   return actions;
 }
@@ -153,6 +155,9 @@ export function runSelectionAction(action: SelectionAction, button: HTMLElement,
       return void setSelectedComponentValue();
     case "pin-names":
       if (part && canRenamePins(part)) openDialog({kind: "pin-names", part});
+      return;
+    case "part-notes":
+      if (part) openDialog({kind: "part-notes", part});
       return;
     case "duplicate":
       return duplicateSelection();

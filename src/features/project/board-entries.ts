@@ -34,6 +34,7 @@ export function partFromEntry(saved: PartEntry, dotAt: (at: GridPos) => IDot): P
     ic.category = isCategoryId(entry.category) ? entry.category : isModuleName(entry.name) ? "modules.custom" : "ics.custom";
     ic.rotationAngle = entry.rotation;
     if (entry.lean) ic.lean = entry.lean;
+    if (entry.notes) ic.notes = entry.notes;
     ic.topLeftDot = dotAt(entry.at);
     return ic;
   }
@@ -44,6 +45,7 @@ export function partFromEntry(saved: PartEntry, dotAt: (at: GridPos) => IDot): P
     if (entry.instanceId) component.instanceId = entry.instanceId;
     component.value = entry.value;
     component.color = entry.color;
+    if (entry.notes) component.notes = entry.notes;
     return component;
   }
   const {entry} = saved;
@@ -55,6 +57,7 @@ export function partFromEntry(saved: PartEntry, dotAt: (at: GridPos) => IDot): P
   component.rows = entry.rows;
   component.cols = entry.cols;
   if (entry.lean) component.lean = entry.lean;
+  if (entry.notes) component.notes = entry.notes;
   component.value = entry.value;
   return component;
 }
@@ -64,6 +67,9 @@ export function lineFromWire(wire: SavedWire, dotAt: (at: GridPos) => IDot): ILi
   return {
     start: dotAt(wire.from), end: dotAt(wire.to),
     ...(wire.via ? {via: wire.via.map(dotAt)} : {}),
-    ...(wire.kind === "solder" ? {kind: "solder" as const} : {color: wire.color, width: wire.width, gauge: wire.gauge, insulation: wire.insulation, ...(wire.side === "bottom" ? {side: "bottom" as const} : {})}),
+    ...(wire.kind === "solder" ? {kind: "solder" as const} : {
+      color: wire.color, width: wire.width, gauge: wire.gauge, insulation: wire.insulation,
+      widthMm: wire.widthMm, slackMm: wire.slackMm, ...(wire.side === "bottom" ? {side: "bottom" as const} : {}),
+    }),
   };
 }

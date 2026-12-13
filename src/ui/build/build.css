@@ -499,6 +499,17 @@
   border-left-color: var(--line-strong);
 }
 
+/* The part's own note to its builder (Part Notes): louder than a tip, since it's a warning. */
+.build-item-note {
+  margin-top: 0.2rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  background: var(--warn-soft, rgba(217, 160, 38, 0.12));
+  color: var(--warn);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
 .build-item.is-done .build-item-line strong,
 .build-item.is-done .build-item-what {
   color: var(--silk-faint);

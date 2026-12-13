@@ -13,6 +13,7 @@ import {SelectionState} from "../../state/SelectionState";
 import {PartState} from "../../state/PartState";
 import {setLinePoints} from "../line-path";
 import {applyPinNames} from "../part-pin-names";
+import {applyPartNotes} from "../part-notes";
 import {applyRotation} from "../part-rotation";
 
 // Where `line` is on the board: that very wire, else one running the same way between the same
@@ -44,6 +45,10 @@ function applyChange(change: IChange, direction: "apply" | "revert") {
   if (change.kind === "build") {
     BuildState.plan = direction === "apply" ? change.to : change.from;
     buildChanged();
+    return;
+  }
+  if (change.kind === "part-notes") {
+    applyPartNotes(change.part, direction === "apply" ? change.to : change.from);
     return;
   }
   if (change.kind === "pin-names") {

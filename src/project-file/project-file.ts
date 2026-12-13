@@ -161,6 +161,9 @@ export interface SavedIc {
   // Its tilt in the 3D view (Lean). Optional and older readers skip it, so it never raises a
   // file's version.
   lean?: Lean;
+  // What its builder must know that the board can't show ("Lift D5 before it goes in"): shown with
+  // the part in build mode. Optional and older readers skip it, so it never raises a version.
+  notes?: string;
 }
 
 export interface SavedStandardComponent {
@@ -171,6 +174,8 @@ export interface SavedStandardComponent {
   to: GridPos;
   value?: string;
   color?: string;
+  // The part's own note to its builder (SavedIc.notes).
+  notes?: string;
 }
 
 export interface SavedAdvancedComponent {
@@ -193,6 +198,8 @@ export interface SavedAdvancedComponent {
   pinDescription?: PinNames;
   // Its tilt in the 3D view (Lean), additive and older-reader-skipped like an IC's.
   lean?: Lean;
+  // The part's own note to its builder (SavedIc.notes).
+  notes?: string;
   // A user-made part (version 6, definitionId "custom"): its whole definition, so the board needs
   // nothing else to draw it and know its pins (src/parts/custom-parts.ts): `name`, `cols` x `rows`
   // holes of body, its `pins` in order, each `at` a [column, row] within the body from its top-left

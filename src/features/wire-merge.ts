@@ -82,7 +82,8 @@ export function mergeNewWire(newLine: ILine, ends = {start: true, end: true}): {
     if (!isSolder(newLine) && LineState.lines.some(other => isSolder(other) && distanceAlong(other, dot) !== undefined)) return undefined;
     if (isSolder(line) || isSolder(newLine)) return isSolder(line) && isSolder(newLine) ? line : undefined;
     return sameColor(line.color, newLine.color) && widthOf(line) === widthOf(newLine)
-      && line.gauge === newLine.gauge && line.insulation === newLine.insulation ? line : undefined;
+      && line.gauge === newLine.gauge && line.insulation === newLine.insulation
+      && line.widthMm === newLine.widthMm && line.slackMm === newLine.slackMm ? line : undefined;
   };
   // `line`'s holes in order, running into `dot` (its last point).
   const into = (line: ILine, dot: IDot) => {

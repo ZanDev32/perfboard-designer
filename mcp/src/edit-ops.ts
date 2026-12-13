@@ -76,6 +76,8 @@ export const editOp = z.discriminatedUnion("op", [
     newRef: z.string().optional(),
     lean: z.array(z.number()).length(2).optional()
       .describe("Tilt in the 3D view: [pitch, roll] in degrees, each -180 to 180, about the board's horizontal and vertical axes. Cosmetic: its pins stay in their holes, so it suits fixed-pin parts and chips. [0, 0] lays it flat again."),
+    notes: z.string().max(500).optional()
+      .describe('What whoever builds the board must know about this part that the board cannot show ("Lift D5 and remove the R17 jumper before the devkit goes into J8"), up to 500 characters: build mode shows it with the part, and get_build_steps prints it on the step that places it. "" removes it.'),
     pinNames: z.record(z.string(), z.string()).optional()
       .describe('A fixed-pin part\'s own pin names, by pin number (1 to its pin count), each up to 24 characters: {"1": "+5V", "2": "GND"} on a JST connector or header. They replace the part\'s numbers or names on the board, in the nets ("J6.+5V") and in the list of unconnected pins. This is the whole set: a pin left out goes by the catalog\'s name, "" shows a pin by its number, and {} gives the part back the catalog\'s names. Only this part is renamed, never the catalog entry.'),
   }),

@@ -15,7 +15,7 @@ export function registerResources(server: McpServer) {
 
   server.registerResource("project-file-format", "perfboard://docs/project-file", {
     title: "Project file format",
-    description: "The project file format (version 14), including component identities, optional circuit requirements, a part's 3D lean and a jumper's gauge, insulation, width and slack, as TypeScript types.",
+    description: "The project file format (version 14), including component identities, optional circuit requirements, a part's 3D lean and its notes for the builder, and a jumper's gauge, insulation, width and slack, as TypeScript types.",
     mimeType: "text/plain",
   }, async uri => ({contents: [{uri: uri.href, mimeType: "text/plain", text: PROJECT_FILE_SOURCE}]}));
 

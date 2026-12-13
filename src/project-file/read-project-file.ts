@@ -17,6 +17,7 @@ import {readDescription} from "./description";
 import {readBuildPlan} from "./build-order";
 import {keptGauge, keptInsulation, keptSlackMm, keptWidthMm} from "./wire-gauge";
 import {MAX_OFF_BOARD_SPACE} from "./off-board";
+import {keptPartNote} from "./part-notes";
 
 // Reads any version of a project file into the current ProjectFile shape. Pure: no DOM and no
 // editor state, so the editor (file and localStorage loads) and the 3D viewer share it.
@@ -400,6 +401,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
       rotation: rotation(entry.rotation), pinDescription: pinLabels(entry.pinDescription), at,
       ...(typeof entry.category === "string" ? {category: entry.category} : {}),
       ...optional("lean", lean(entry.lean)),
+      ...optional("notes", keptPartNote(entry.notes)),
     };
   });
 
@@ -408,7 +410,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
     const from = place(entry.from);
     const to = place(entry.to);
     if (!definitionId || !from || !to) return undefined;
-    return {instanceId: text(entry.instanceId), ref: text(entry.ref) ?? "", definitionId, from, to, ...optional("value", text(entry.value)), ...optional("color", text(entry.color))};
+    return {instanceId: text(entry.instanceId), ref: text(entry.ref) ?? "", definitionId, from, to, ...optional("value", text(entry.value)), ...optional("color", text(entry.color)), ...optional("notes", keptPartNote(entry.notes))};
   });
 
   const placedAdvancedComponents = r.list<SavedAdvancedComponent>(data.placedAdvancedComponents, entry => {
@@ -428,6 +430,7 @@ function readGridFile(data: Entry, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
       ...optional("value", text(entry.value)), ...(custom ? {custom} : {}),
       ...optional("pinDescription", pinNames(entry.pinDescription, def, rows, cols)),
       ...optional("lean", lean(entry.lean)),
+      ...optional("notes", keptPartNote(entry.notes)),
     };
   });
 

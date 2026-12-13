@@ -52,6 +52,9 @@ export class PlacedStandardComponent implements PlacedPart {
     if (dots[1]) this.endDot = dots[1];
   }
 
+  // What its builder must know that the board can't show (SavedIc.notes).
+  notes?: string;
+
   serialize(): SavedStandardComponent {
     return {
       ref: this.ref,
@@ -61,6 +64,7 @@ export class PlacedStandardComponent implements PlacedPart {
       to: toGridPos(this.endDot),
       ...(this.value ? {value: this.value} : {}),
       ...(this.color ? {color: this.color} : {}),
+      ...(this.notes ? {notes: this.notes} : {}),
     };
   }
 

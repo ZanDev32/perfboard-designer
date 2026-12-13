@@ -101,6 +101,9 @@ export function registerBoardTools(server: McpServer) {
     const board = read.project;
     const steps = buildSteps(board);
     const texts = describeBuildSteps(steps, board);
+    // Each part's own note to its builder travels with the step that places it.
+    const notes = new Map([...board.placedIcs, ...board.placedStandardComponents, ...board.placedAdvancedComponents]
+      .flatMap(entry => entry.notes ? [[entry.ref, entry.notes] as const] : []));
     return reply({
       order: board.build ? "the board's own (set_build_order), with anything it doesn't name where the automatic order puts it" : "automatic",
       steps: steps.map((step, i) => ({
@@ -110,7 +113,8 @@ export function registerBoardTools(server: McpServer) {
           const as = item.kind === "part" ? item.ref : item.kind === "chip" ? {chip: item.ref}
             : item.kind === "wire" ? {wire: [board.wires[item.index].from, board.wires[item.index].to]}
             : item.kind === "cut" ? {cut: item.at} : "test";
-          return {name: text?.name, what: text?.what, ...(text?.where ? {where: text.where} : {}), ...(text?.tip ? {tip: text.tip} : {}), as};
+          const note = item.kind === "part" || item.kind === "chip" ? notes.get(item.ref) : undefined;
+          return {name: text?.name, what: text?.what, ...(text?.where ? {where: text.where} : {}), ...(text?.tip ? {tip: text.tip} : {}), ...(note ? {notes: note} : {}), as};
         }),
       })),
     });

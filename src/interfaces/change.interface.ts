@@ -31,6 +31,8 @@ export type IChange =
   | { type: "move"; kind: "line"; line: ILine; from: IDot[]; to: IDot[] }
   // A fixed-pin part's own pin names, as SavedAdvancedComponent.pinDescription holds them.
   | { type: "set"; kind: "pin-names"; part: PlacedAdvancedComponent; from?: PinNames; to?: PinNames }
+  // A placed part's own note to its builder (SavedIc.notes).
+  | { type: "set"; kind: "part-notes"; part: Part; from?: string; to?: string }
   // `cut` is the hole's state after the change.
   | { type: "set"; kind: "cut"; dot: IDot; cut: boolean }
   | { type: "set"; kind: "board"; from: BoardSetup; to: BoardSetup };

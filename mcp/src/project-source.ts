@@ -9,7 +9,7 @@ import {errorMessage} from "./text";
 // (`project`), plus the inputs that go with it.
 
 export const projectInput = z.union([z.record(z.string(), z.unknown()), z.string()]).optional()
-  .describe("The whole project file (through version 14), or its JSON text (see perfboard://docs/project-file). Give this or projectId. Preserve instanceId, optional requirements, a part's lean, and a jumper's gauge, insulation, widthMm and slackMm.");
+  .describe("The whole project file (through version 14), or its JSON text (see perfboard://docs/project-file). Give this or projectId. Preserve instanceId, optional requirements, a part's lean and notes, and a jumper's gauge, insulation, widthMm and slackMm.");
 
 export const projectIdInput = z.string().optional()
   .describe("The id of a project kept here (from new_project, validate_project, edit_project or read_share_link), instead of sending the whole project.");

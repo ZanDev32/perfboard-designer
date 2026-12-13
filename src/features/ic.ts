@@ -35,6 +35,8 @@ export class Ic implements PlacedPart {
   public rotationAngle = 0; // 0, 90, 180, 270
   // Its 3D tilt (project file's Lean), cosmetic: pitch and roll in degrees.
   public lean?: [number, number];
+  // What its builder must know that the board can't show (SavedIc.notes).
+  notes?: string;
   topLeftDot: IDot | null = null;
 
   constructor(
@@ -168,6 +170,7 @@ export class Ic implements PlacedPart {
       at: toGridPos(this.topLeftDot ?? {x: 0, y: 0}),
       category: this.category,
       ...(this.lean ? {lean: this.lean} : {}),
+      ...(this.notes ? {notes: this.notes} : {}),
     };
   }
 

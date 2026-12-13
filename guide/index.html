@@ -361,6 +361,12 @@
             pins are numbered row by row from its top-left pin, and their names move with them when
             you rotate it.
           </p>
+          <p>
+            Some parts carry a caveat the board can't show: a jumper to cut, a part to lift before a
+            devkit goes into its socket. Select the part and click <strong>Notes</strong> (or
+            right-click it and choose <strong>Part Notes…</strong>) to write it down. Build mode shows
+            it on the step that places the part, so whoever solders reads it at the right moment.
+          </p>
         </section>
 
         <section id="custom-ics">
@@ -482,7 +488,7 @@
             <li>Start or end a wire at another wire's free end (a hole with nothing else in it), in the same color and thickness, and it carries that wire on: the two become one wire, bending where they met.</li>
             <li>End a wire on another wire and the two are joined: the wire running past is split at that hole, and a solder dot marks the joint. A wire only joins at its own ends, though: drawn over another wire's end, or across another wire, it passes over and they stay apart.</li>
             <li>To recolor a wire, select it and click a color.</li>
-            <li>Select one jumper and the Wire panel also takes its <strong>gauge</strong> (AWG), <strong>insulation</strong>, a stated <strong>width in mm</strong> and a <strong>slack</strong>, and shows the routed length, the cut length and the current that gauge carries as chassis wiring. Solder paths have none of it.</li>
+            <li>Select one jumper and the Wire panel also takes its <strong>gauge</strong> (AWG), <strong>insulation</strong>, a stated <strong>width in mm</strong> and a <strong>slack</strong>, and shows the routed length, the cut length and the current that gauge carries as chassis wiring. Solder paths have none of it. Two wires on one net that state different widths are a warning; a wire that states none is left alone.</li>
           </ul>
           <h3>Bend a wire you've drawn</h3>
           <p>
@@ -688,7 +694,7 @@
               the part does nothing (a wire ending a hole off, a solder bridge, a missing cut or a
               part laid along a strip); two parts' leads squeezed into one hole; overlapping parts;
               duplicate wires; a wire end or a pin in an empty or cut hole; jumpers on one net that state
-              different widths; a jumper running under a chip's body, which sits on the board (a chip in female headers leaves room). Click one to light it up
+              different widths (a jumper stating none is unconstrained); a jumper running under a chip's body, which sits on the board (a chip in female headers leaves room). Click one to light it up
               on the board. Parts across a shorted supply, such as its capacitors, aren't listed on
               their own: fix the short.</li>
             <li><strong>Worth a look</strong>, folded below, lists what's often meant but worth a

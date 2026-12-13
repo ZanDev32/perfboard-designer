@@ -1253,6 +1253,15 @@ part with its catalog icon, which the dialog looks up with the Nets panel's `par
 shopping list with a box to tick per row), through the browser's print dialog
 (`print-frame.ts`, shared with the project PDF), where Save as PDF makes the PDF.
 
+**A part's own note to its builder** (`src/project-file/part-notes.ts`): any placed part may carry
+`notes` ("Lift D5 and remove the R17 jumper before the devkit goes in"), additive and older-reader
+skipped like a wire's gauge, so it never raises a file's version. It is the part's entry's field
+(all three kinds), read by the file reader's `keptPartNote()` (trimmed, at most 500 characters),
+set by the selection bar's Notes (`src/features/part-notes.ts`, one undoable `set`) and by the
+MCP's `update_part` `notes`, and shown with the part in build mode (its step's line), in
+`get_build_steps`' reply and on the step's parts in the build panel. Notes mark nothing on the
+board and change no connection: they are for whoever builds it.
+
 **Parts plugged into female headers** (`src/project-file/plugged-parts.ts`): a female header (a
 definition whose `connector` is `"socket"`) soldered to the board is a socket, and a part with every
 pin in one of its sockets, each holding nothing but the header's pin and that one, is plugged into

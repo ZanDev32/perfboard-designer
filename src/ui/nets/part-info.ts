@@ -17,6 +17,8 @@ export interface PartInfo {
   value?: string;
   // The parts list's artwork, as an image source; absent for a part this version doesn't know.
   icon?: string;
+  // The part's own note to whoever builds the board (SavedIc.notes).
+  notes?: string;
 }
 
 // Each part by ref, worked out once per project file (the panel gets a new one after each change).
@@ -26,10 +28,13 @@ export function partInfo(project: ProjectFile): Map<string, PartInfo> {
   let parts = cache.get(project);
   if (!parts) {
     const icons = partIcons(project);
+    const notes = new Map([...project.placedIcs, ...project.placedStandardComponents, ...project.placedAdvancedComponents]
+      .flatMap(entry => entry.notes ? [[entry.ref, entry.notes] as const] : []));
     parts = new Map(partList(project).map(row => [row.ref, {
       name: row.part,
       ...(row.value ? {value: row.value} : {}),
       ...(icons.has(row.ref) ? {icon: icons.get(row.ref)} : {}),
+      ...(notes.has(row.ref) ? {notes: notes.get(row.ref)} : {}),
     }]));
     cache.set(project, parts);
   }

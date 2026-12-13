@@ -28,6 +28,8 @@ export interface PlacedPart {
   // Its tilt in the 3D view (project file's Lean): pitch and roll in degrees. Cosmetic, and only
   // fixed-pin parts and chips have one; absent means flat on the board.
   lean?: [number, number];
+  // What its builder must know that the board can't show (project file's `notes`).
+  notes?: string;
   // The part's entry in the project file.
   serialize(): object;
 }

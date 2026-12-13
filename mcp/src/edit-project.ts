@@ -3,7 +3,7 @@ import {
   fileVersionFor, GridPos, isSolderPath, isValidRef, keptPinNames, MAX_CUSTOM_PART_SIDE, MAX_DESCRIPTION_LENGTH, MAX_PIN_NAME_LENGTH, partPins,
   pinName, type PinNames, pluggedParts, ProjectFile, readCustomPart, readDescription, type SavedAdvancedComponent, SavedCustomIc, SavedWire,
   shapedPartSpec, isModulePart, isInWorkspace, isOnBoard, MAX_OFF_BOARD_SPACE, offBoardSpace, resizedPlaces, straddlesEdge, wirePoints,
-  keptGauge, keptInsulation, keptSlackMm, keptWidthMm,
+  keptGauge, keptInsulation, keptPartNote, keptSlackMm, keptWidthMm,
 } from "./editor";
 import {findPart, icEntry, noSuchPart} from "./parts";
 import {findPin, pinsByRef} from "./expected-nets";
@@ -306,6 +306,14 @@ function updatePart(project: ProjectFile, op: Op<"update_part">, placed: Set<str
   const by = op.by ?? [0, 0];
   const moved = (at: readonly number[]) => [at[0] + by[0], at[1] + by[1]];
   if (op.by && (op.at || op.from || op.to)) throw new OpError("Give `by` or new positions, not both.");
+
+  // Every kind of part takes a note for its builder.
+  if (op.notes !== undefined) {
+    const notes = keptPartNote(op.notes);
+    if (notes) found.entry.notes = notes;
+    else delete found.entry.notes;
+    said.push(notes ? "a note for its builder" : "no note");
+  }
 
   if (found.kind === "standard-component") {
     notFor("a two-lead part", op, ["at", "rotation", "rows", "cols", "pinNames", "lean"]);

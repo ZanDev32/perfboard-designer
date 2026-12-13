@@ -2,6 +2,7 @@ import {createStore} from "../lib/store";
 import type {Ic} from "../../features/ic";
 import type {CustomPartSpec} from "../../parts/custom-parts";
 import type {PlacedAdvancedComponent} from "../../features/advanced-components/placed-advanced-component";
+import type {Part} from "../../interfaces/placed-part.interface";
 import type {TourChapterId} from "./TourDialog";
 import type {NetlistImport} from "../integrations/import-netlist";
 
@@ -29,6 +30,7 @@ export type OpenDialog =
   | {kind: "discord"}
   // One placed fixed-pin part's own pin names (a JST's +5V and GND).
   | {kind: "pin-names"; part: PlacedAdvancedComponent}
+  | {kind: "part-notes"; part: Part}
   // The parts list's one way to make a part of your own: pick what kind, then its editor below.
   | {kind: "custom-part"}
   // A new chip of `type`, or a custom one being edited. `fromChooser`: opened from custom-part,

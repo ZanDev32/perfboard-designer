@@ -157,6 +157,7 @@ function BuildItemRow({item, text, part, done}: {item: BuildItem; text?: BuildIt
           </span>
           {text?.where && <span className="build-item-where">{text.where}</span>}
           {text?.tip && <span className="build-item-tip">{text.tip}</span>}
+          {part?.notes && <span className="build-item-note">{part.notes}</span>}
         </span>
       </button>
       {item.kind === "test" && (
