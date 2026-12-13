@@ -19,7 +19,7 @@ import {failure, reply} from "../reply";
 export function registerNetlistTool(server: McpServer) {
   server.registerTool("compare_netlist", {
     title: "Compare a netlist",
-    description: "Sets a netlist exported by a schematic program (KiCad's .net text) against the board and reports what doesn't line up: netlist parts with no board part (with what they could become here), board parts the netlist doesn't name (an off-board switch or buzzer is often meant), pads of a part the board's version doesn't have (its pin count or names differ), refs whose value differs between the two (the same ref can be two different parts), and nets whose membership differs, naming the pins on each side. With apply, the netlist's nets become the board's required connections, so validate_project checks every connection against them. Reads the formats the editor imports.",
+    description: "Sets a netlist exported by a schematic program (KiCad's .net text) against the board and reports what doesn't line up: netlist parts with no board part (with what they could become here), board parts the netlist doesn't name (an off-board switch or buzzer is often meant), pads of a part the board's version doesn't have (its pin count or names differ), refs whose value differs between the two (the same ref can be two different parts), and nets whose membership differs, naming the pins on each side. The two are then read as corresponding or not, not as right or wrong: a mistake where both sides join the same pins for different reasons (a charger's BAT− moved onto the sense resistor's ground: one net either way) has no net-set difference, so read a small diff count as correspondence, never as correctness. With apply, the netlist's nets become the board's required connections, so validate_project checks every connection against them. Reads the formats the editor imports.",
     inputSchema: {
       project: projectInput,
       projectId: projectIdInput,
@@ -219,6 +219,8 @@ export function registerNetlistTool(server: McpServer) {
     const held = apply ? await keepRequirements(board, result.requirements, from.held) : undefined;
     return reply({
       format: imported.format.name,
+      // The map this run used, as given: what produced these numbers, for the record.
+      ...(refMap ? {refMap} : {}),
       parts: {
         netlist: imports.length,
         onBoard: imports.filter(part => pinsByRef.has(part.ref.toUpperCase())).length,
