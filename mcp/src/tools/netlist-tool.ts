@@ -1,9 +1,10 @@
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod";
 import {
-  alignedRequirements, boardPins, computeNets, importRequirements, isOnBoard, matchParts, NetlistImportError, partPins,
-  pinName, readNetlist, requiredPinKey, type ProjectFile,
+  alignedRequirements, boardPins, catalogDefinitionFor, computeNets, importRequirements, isOnBoard, matchParts,
+  NetlistImportError, ON_BOARD, partPins, pinName, readNetlist, requiredPinKey, type ProjectFile,
 } from "../editor";
+import type {SchematicNetlist} from "../editor";
 import {checkExpectedNets} from "../expected-nets";
 import {holdProject, saveHeldProject, type HeldProject} from "../project-handles";
 import {projectIdInput, projectInput, projectSource, readSource} from "../project-source";
@@ -24,10 +25,14 @@ export function registerNetlistTool(server: McpServer) {
       projectId: projectIdInput,
       netlist: z.string().describe("The netlist file's text, as the schematic program exported it (KiCad: File > Export > Netlist, its .net file)."),
       fileName: z.string().optional().describe('Its file name, so the format is known from its extension (default "netlist.net").'),
+      refMap: z.record(z.string(), z.string()).optional()
+        .describe('The schematic ref to the board ref where they differ, {"U2": "M1", "J17": "J10"}: refs get renumbered on a board. Both sides are reported by their own names. Two netlist refs on one board ref are allowed and named (a bulkhead and its detect contact on one 3-pin part).'),
+      connectors: z.enum(["pass", "report"]).optional()
+        .describe('"pass" (default): a socket strip, JST, screw terminal or pin header (the definition says `connector`) is a terminal, not an element of a net: its pins join and leave the comparison on both sides, so a socket the devkit sits in and a JST a harness ends in do not read as extra connections. "report": compare everything, connectors included.'),
       apply: z.boolean().optional().describe("Write the netlist's nets as the board's required connections, replacing any it has (the editor's import does the same, and lists them in its Nets panel). The reply's projectId keeps the change. Left out, nothing changes."),
     },
     annotations: {readOnlyHint: false, destructiveHint: false, openWorldHint: false},
-  }, async ({project, projectId, netlist, fileName, apply}) => {
+  }, async ({project, projectId, netlist, fileName, refMap, connectors, apply}) => {
     const from = await projectSource({project, projectId});
     if ("error" in from) return failure(from.error);
     const read = readSource(from.raw);
@@ -41,11 +46,48 @@ export function registerNetlistTool(server: McpServer) {
       if (error instanceof NetlistImportError) return failure(error.message);
       throw error;
     }
-    const imports = matchParts(imported, board);
-    const result = importRequirements(imported, imports, {}, board);
+    // The board's refs under the schematic's names, when a map is given.
+    const renamed = refMap ? Object.entries(refMap).map(([netlist, board]) => ({netlist, board})) : [];
+    const mapped = renamed.length ? relabel(imported.netlist, refMap as Record<string, string>) : imported.netlist;
+    const refMapProblems: string[] = [];
+    if (renamed.length) {
+      const inNetlist = new Set(imported.netlist.parts.map(part => part.ref.toUpperCase()));
+      const onBoard = new Set([...board.placedIcs, ...board.placedStandardComponents, ...board.placedAdvancedComponents].map(entry => entry.ref.toUpperCase()));
+      for (const {netlist: from, board: to} of renamed) {
+        if (!inNetlist.has(from.toUpperCase())) refMapProblems.push(`${from} is in refMap but not in the netlist.`);
+        if (!onBoard.has(to.toUpperCase())) refMapProblems.push(`${from} maps to ${to}, which isn't on the board.`);
+      }
+      const byTarget = new Map<string, string[]>();
+      for (const {netlist: from, board: to} of renamed) byTarget.set(to.toUpperCase(), [...(byTarget.get(to.toUpperCase()) ?? []), from]);
+      for (const [to, from] of byTarget) if (from.length > 1) refMapProblems.push(`${from.join(" and ")} both map to ${to}: their nets are taken as one part's there.`);
+    }
+    const readForCompare = mapped === imported.netlist ? imported : {...imported, netlist: mapped};
+    const imports = matchParts(readForCompare, board);
     // The board's parts by ref, and each one's pins, for telling "this ref is on the board" from
     // "the netlist wants one here" — a ref whose pads don't fit still names a part on the board.
     const pinsByRef = new Map(partPins(board).map(part => [part.ref.toUpperCase(), part]));
+    // A connector is a terminal: a socket a module sits in, a JST a harness ends in, a screw
+    // terminal. Its pins are where things are joined, not members of a net.
+    const terminals = new Set(board.placedAdvancedComponents.flatMap(entry => {
+      const def = catalogDefinitionFor({definitionId: entry.definitionId, ...(entry.custom ? {custom: entry.custom} : {})});
+      return def?.connector ? [entry.ref.toUpperCase()] : [];
+    }));
+    // A ref mapped to a part on the board is that part: its pins are the physical landing, whatever
+    // the schematic's pads say, so the netlist's pads map onto them (and what doesn't fit is named).
+    const forced = new Set((refMap ? Object.values(refMap) : []).map(ref => ref.toUpperCase()));
+    const picks = Object.fromEntries(imports.filter(part => forced.has(part.ref.toUpperCase()) && pinsByRef.has(part.ref.toUpperCase())).map(part => [part.ref, ON_BOARD]));
+    const result = importRequirements(readForCompare, imports, picks, board);
+    const passConnectors = connectors !== "report";
+    const passedRefs = new Set<string>();
+    if (passConnectors) {
+      for (const part of imports) {
+        const ref = part.ref.toUpperCase();
+        const choice = part.suggested.part;
+        const connector = terminals.has(ref)
+          || (choice?.kind === "advanced-component" && !!catalogDefinitionFor({definitionId: choice.definitionId, ...(choice.custom ? {custom: choice.custom} : {})})?.connector);
+        if (connector) passedRefs.add(ref);
+      }
+    }
 
     const entries = [...board.placedIcs, ...board.placedStandardComponents, ...board.placedAdvancedComponents];
     // Only parts whose value is a value ("10k", "100nF"): a chip's name and a module's value
@@ -70,15 +112,31 @@ export function registerNetlistTool(server: McpServer) {
     const missingPins = imports.flatMap(part => {
       const mine = pinsByRef.get(part.ref.toUpperCase());
       if (!mine) return [];
-      return part.pads.filter(pad => !pad.unconnected).flatMap(pad => {
+      return part.pads.filter(pad => !pad.unconnected && !passedRefs.has(part.ref.toUpperCase())).flatMap(pad => {
         const known = mine.pins.some(pin => String(pin.pin) === pad.pad || (pin.label && normLabel(pin.label) === normLabel(pad.pad)));
         return known ? [] : [`${part.ref}.${pad.pad}`];
       });
     });
+    // A part modelled by the pins it uses (a 16-pin USB-C receptacle drawn as 6) isn't a part with
+    // five missing pins: its pads are counted apart, where the counts aren't comparable.
+    const partial = imports.flatMap(part => {
+      const mine = pinsByRef.get(part.ref.toUpperCase());
+      if (!mine || passedRefs.has(part.ref.toUpperCase())) return [];
+      const missing = missingPins.filter(name => name.startsWith(`${part.ref}.`)).length;
+      if (!missing || part.pads.length <= mine.pins.length + 2) return [];
+      return [{ref: part.ref, netlistPads: part.pads.length, boardPins: mine.pins.length}];
+    });
+    const partialRefs = new Set(partial.map(part => part.ref.toUpperCase()));
     // What the import itself couldn't bring through (a pad two nets share, say).
-    const lostPads = [...new Set([...result.lost, ...missingPins])];
+    // A terminal's pads are connections, not a part's missing pins (a USB-C receptacle modelled
+    // by its six used pins is the medium, not a mistake), and neither are a part's when its pad
+    // count is far from the board's (see `partial`).
+    const padRef = (name: string) => name.slice(0, name.indexOf(".")).toUpperCase();
+    const lostPads = [...new Set([...result.lost, ...missingPins])]
+      .filter(name => !partialRefs.has(padRef(name)) && !passedRefs.has(padRef(name)));
     // The same ref carrying another value on each side: two different parts, not one.
-    const refValues = imports.filter(part => pinsByRef.has(part.ref.toUpperCase()) && valueByRef.has(part.ref.toUpperCase())).flatMap(part => {
+    const refValues = imports.filter(part => pinsByRef.has(part.ref.toUpperCase()) && valueByRef.has(part.ref.toUpperCase())
+      && !passedRefs.has(part.ref.toUpperCase())).flatMap(part => {
       const mine = valueByRef.get(part.ref.toUpperCase()) as string;
       if (sameValue(part.value, mine)) return [];
       return [{ref: part.ref, netlist: part.value, board: mine}];
@@ -88,6 +146,7 @@ export function registerNetlistTool(server: McpServer) {
     // whose part the netlist doesn't name (or names but the board lacks) is reported above, not
     // compared as a missing connection.
     const idOf = new Map(entries.map(entry => [entry.ref, entry.instanceId ?? entry.ref]));
+    const refById = new Map(entries.map(entry => [entry.instanceId ?? entry.ref, entry.ref]));
     const nameByKey = new Map(boardPins(board).flatMap(pin => {
       const id = idOf.get(pin.ref);
       return id ? [[requiredPinKey({componentId: id, pin: pin.pin}), pinName(pin)] as const] : [];
@@ -97,9 +156,17 @@ export function registerNetlistTool(server: McpServer) {
     // is the board's way round (requirements.ts's alignedRequirements), as the editor's check takes it.
     const required = alignedRequirements({...board, requirements: result.requirements}, nets.nets)?.nets ?? result.requirements.nets;
     const expected = required
-      .map(net => net.pins.flatMap(pin => { const name = nameByKey.get(requiredPinKey(pin)); return name ? [name] : []; }))
+      .map(net => net.pins.flatMap(pin => {
+        const key = requiredPinKey(pin);
+        const name = nameByKey.get(key);
+        const ref = refById.get(pin.componentId);
+        // A terminal's pin leaves the comparison on this side too (see passedRefs).
+        if (!name || (ref && passedRefs.has(ref.toUpperCase()))) return [];
+        return [name];
+      }))
       .filter(pins => pins.length >= 2);
-    const scoped = {...nets, nets: nets.nets.map(net => ({...net, pins: net.pins.filter(pin => netlistRefs.has(pin.ref.toUpperCase()))})).filter(net => net.pins.length)};
+    const scoped = {...nets, nets: nets.nets.map(net => ({...net, pins: net.pins.filter(pin =>
+      netlistRefs.has(pin.ref.toUpperCase()) && !passedRefs.has(pin.ref.toUpperCase()))})).filter(net => net.pins.length)};
     const differences: string[] = [];
     checkExpectedNets(scoped, expected, (message: string) => differences.push(message));
 
@@ -113,6 +180,10 @@ export function registerNetlistTool(server: McpServer) {
         ...(boardOnly.length ? {boardOnly} : {}),
         ...(lostPads.length ? {lostPads} : {}),
         ...(refValues.length ? {refValues} : {}),
+        ...(partial.length ? {partialParts: partial} : {}),
+        ...(renamed.length ? {renamed} : {}),
+        ...(refMapProblems.length ? {refMapProblems} : {}),
+        ...(passedRefs.size ? {connectorsPassed: passedRefs.size} : {}),
       },
       nets: {compared: expected.length, differences},
       expectNets: expected,
@@ -120,6 +191,16 @@ export function registerNetlistTool(server: McpServer) {
       ...(apply ? {} : {note: "Nothing was changed. Give apply to write these nets as the board's required connections."}),
     });
   });
+}
+
+// The netlist with its refs under the board's names, so the matcher and the import see one part.
+function relabel(netlist: SchematicNetlist, refMap: Record<string, string>): SchematicNetlist {
+  const name = (ref: string) => Object.entries(refMap).find(([from]) => from.toUpperCase() === ref.toUpperCase())?.[1] ?? ref;
+  return {
+    ...netlist,
+    parts: netlist.parts.map(part => ({...part, ref: name(part.ref)})),
+    nets: netlist.nets.map(net => ({...net, nodes: net.nodes.map(node => ({...node, ref: name(node.ref)}))})),
+  };
 }
 
 // Two values as a person reads them: "10uF" and "10u" are one value, "100nF" and "10uF" aren't.

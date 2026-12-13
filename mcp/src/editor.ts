@@ -15,7 +15,8 @@ export {ProjectFileError, readCustomPart, readProjectFile} from "../../src/proje
 export {keptGauge, keptInsulation, keptSlackMm, keptWidthMm, MAX_INSULATION_LENGTH, MAX_SLACK_MM} from "../../src/project-file/wire-gauge";
 export {keptPartNote, MAX_PART_NOTE_LENGTH} from "../../src/project-file/part-notes";
 export {readNetlist, matchParts, importRequirements, NetlistImportError} from "../../src/integrations/index";
-export type {NetlistRead, PartImport, NetlistImportResult} from "../../src/integrations/index";
+export {ON_BOARD} from "../../src/integrations/part-choices";
+export type {NetlistRead, PartImport, NetlistImportResult, SchematicNetlist, SchematicNet, SchematicPart} from "../../src/integrations/index";
 export {wireLengthMm} from "../../src/project-file/wire-length";
 export {BoardRefs, isValidRef, type PartKind} from "../../src/project-file/part-refs";
 export {isModuleCategory, isModulePart} from "../../src/parts/ic-package";
