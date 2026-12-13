@@ -96,6 +96,10 @@ export function registerNetlistTool(server: McpServer) {
       ...board.placedStandardComponents.flatMap(entry => entry.value ? [[entry.ref.toUpperCase(), entry.value] as const] : []),
       ...board.placedAdvancedComponents.flatMap(entry => entry.value ? [[entry.ref.toUpperCase(), entry.value] as const] : []),
     ]);
+    // A part the user made here carries its own name ("SP3T switch island (SKY13317-373LF)"): the
+    // one place a mapped ref that became another part can be told from the same part renamed.
+    const madeByRef = new Map(board.placedAdvancedComponents.flatMap(entry =>
+      entry.custom?.name ? [[entry.ref.toUpperCase(), entry.custom.name] as const] : []));
     const netlistRefs = new Set(imports.map(part => part.ref.toUpperCase()));
 
     // Parts the netlist names that the board doesn't have at all, and what they'd become.
@@ -134,12 +138,18 @@ export function registerNetlistTool(server: McpServer) {
     const padRef = (name: string) => name.slice(0, name.indexOf(".")).toUpperCase();
     const lostPads = [...new Set([...result.lost, ...missingPins])]
       .filter(name => !partialRefs.has(padRef(name)) && !passedRefs.has(padRef(name)));
-    // The same ref carrying another value on each side: two different parts, not one.
-    const refValues = imports.filter(part => pinsByRef.has(part.ref.toUpperCase()) && valueByRef.has(part.ref.toUpperCase())
+    // The same ref carrying another value on each side: two different parts, not one. A name the
+    // netlist's value appears in ("LR2021" in "LoRa2021 Module (LR2021)") is the same part.
+    const refValues = imports.filter(part => pinsByRef.has(part.ref.toUpperCase())
+      && (valueByRef.has(part.ref.toUpperCase()) || madeByRef.has(part.ref.toUpperCase()))
       && !passedRefs.has(part.ref.toUpperCase())).flatMap(part => {
-      const mine = valueByRef.get(part.ref.toUpperCase()) as string;
+      const ref = part.ref.toUpperCase();
+      const mine = (valueByRef.get(ref) ?? madeByRef.get(ref)) as string;
       if (sameValue(part.value, mine)) return [];
-      return [{ref: part.ref, netlist: part.value, board: mine}];
+      const words = mine.toLowerCase();
+      const said = part.value.trim().toLowerCase();
+      if (said && words.includes(said)) return [];
+      return [{ref: part.ref, netlist: part.value, board: mine, ...(madeByRef.has(ref) ? {made: true} : {})}];
     });
 
     // The netlist's nets as the board's pins, and the board's nets among those pins only: a pin
