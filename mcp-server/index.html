@@ -68,7 +68,7 @@
       <div class="server-url">
         <span class="server-url-label">Server address</span>
         <div class="code-line">
-          <code>https://mcp.perfboarddesigner.com/mcp</code>
+          <code>https://perfboard.fauzanbasalamah.me/mcp</code>
         </div>
         <p class="server-url-note">Streamable HTTP · no account or API key needed</p>
       </div>
@@ -104,7 +104,7 @@
         <article id="claude-code" class="setup">
           <h3>Claude Code</h3>
           <p>Run this in a terminal:</p>
-          <div class="code-block"><pre><code>claude mcp add --transport http perfboard https://mcp.perfboarddesigner.com/mcp</code></pre></div>
+          <div class="code-block"><pre><code>claude mcp add --transport http perfboard https://perfboard.fauzanbasalamah.me/mcp</code></pre></div>
           <p>Add <code>--scope user</code> to have it in every project, not just the current folder. Check it with <code>/mcp</code> inside Claude Code.</p>
         </article>
 
@@ -113,7 +113,7 @@
           <ol>
             <li>Open <strong>Connectors</strong> in Claude's settings and choose <strong>Add custom connector</strong>.</li>
             <li>Name it <strong>Perfboard Designer</strong> and paste the address:
-              <div class="code-line"><code>https://mcp.perfboarddesigner.com/mcp</code></div>
+              <div class="code-line"><code>https://perfboard.fauzanbasalamah.me/mcp</code></div>
             </li>
             <li>Click <strong>Add</strong>. There's no sign-in, so leave the advanced (OAuth) settings empty.</li>
             <li>In a chat, open the <strong>+</strong> menu, then <strong>Connectors</strong>, and turn Perfboard Designer on.</li>
@@ -126,7 +126,7 @@
           <ol>
             <li>In <strong>Settings → Apps &amp; Connectors → Advanced settings</strong>, turn on <strong>Developer mode</strong>.</li>
             <li>Back in <strong>Apps &amp; Connectors</strong>, choose <strong>Create</strong>, name it <strong>Perfboard Designer</strong> and paste the address:
-              <div class="code-line"><code>https://mcp.perfboarddesigner.com/mcp</code></div>
+              <div class="code-line"><code>https://perfboard.fauzanbasalamah.me/mcp</code></div>
             </li>
             <li>Set authentication to <strong>No authentication</strong> and create it.</li>
             <li>In a chat, pick it from the <strong>+</strong> menu under Developer mode.</li>
@@ -140,7 +140,7 @@
           <div class="code-block"><pre><code>{
   "mcpServers": {
     "perfboard": {
-      "url": "https://mcp.perfboarddesigner.com/mcp"
+      "url": "https://perfboard.fauzanbasalamah.me/mcp"
     }
   }
 }</code></pre></div>
@@ -153,7 +153,7 @@
   "servers": {
     "perfboard": {
       "type": "http",
-      "url": "https://mcp.perfboarddesigner.com/mcp"
+      "url": "https://perfboard.fauzanbasalamah.me/mcp"
     }
   }
 }</code></pre></div>
@@ -166,7 +166,7 @@
           <div class="code-block"><pre><code>{
   "mcpServers": {
     "perfboard": {
-      "serverUrl": "https://mcp.perfboarddesigner.com/mcp"
+      "serverUrl": "https://perfboard.fauzanbasalamah.me/mcp"
     }
   }
 }</code></pre></div>
@@ -174,12 +174,12 @@
 
         <article id="gemini-cli" class="setup">
           <h3>Gemini CLI</h3>
-          <div class="code-block"><pre><code>gemini mcp add --transport http perfboard https://mcp.perfboarddesigner.com/mcp</code></pre></div>
+          <div class="code-block"><pre><code>gemini mcp add --transport http perfboard https://perfboard.fauzanbasalamah.me/mcp</code></pre></div>
           <p>Or add it to <code>~/.gemini/settings.json</code> by hand. Note the key is <code>httpUrl</code>, not <code>url</code>:</p>
           <div class="code-block"><pre><code>{
   "mcpServers": {
     "perfboard": {
-      "httpUrl": "https://mcp.perfboarddesigner.com/mcp"
+      "httpUrl": "https://perfboard.fauzanbasalamah.me/mcp"
     }
   }
 }</code></pre></div>
@@ -187,21 +187,21 @@
 
         <article id="codex" class="setup">
           <h3>Codex CLI</h3>
-          <div class="code-block"><pre><code>codex mcp add perfboard --url https://mcp.perfboarddesigner.com/mcp</code></pre></div>
+          <div class="code-block"><pre><code>codex mcp add perfboard --url https://perfboard.fauzanbasalamah.me/mcp</code></pre></div>
           <p>Or add it to <code>~/.codex/config.toml</code>:</p>
           <div class="code-block"><pre><code>[mcp_servers.perfboard]
-url = "https://mcp.perfboarddesigner.com/mcp"</code></pre></div>
+url = "https://perfboard.fauzanbasalamah.me/mcp"</code></pre></div>
         </article>
 
         <article id="other" class="setup">
           <h3>Other clients</h3>
-          <p>Any client that supports remote MCP servers over <strong>Streamable HTTP</strong> works: give it the address <code>https://mcp.perfboarddesigner.com/mcp</code>, with no authentication.</p>
+          <p>Any client that supports remote MCP servers over <strong>Streamable HTTP</strong> works: give it the address <code>https://perfboard.fauzanbasalamah.me/mcp</code>, with no authentication.</p>
           <p>For a client that can only start local (stdio) servers, bridge to it with <a href="https://www.npmjs.com/package/mcp-remote" target="_blank" rel="noopener">mcp-remote</a>, which needs Node.js:</p>
           <div class="code-block"><pre><code>{
   "mcpServers": {
     "perfboard": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.perfboarddesigner.com/mcp"]
+      "args": ["-y", "mcp-remote", "https://perfboard.fauzanbasalamah.me/mcp"]
     }
   }
 }</code></pre></div>
