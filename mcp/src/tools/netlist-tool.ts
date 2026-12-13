@@ -19,7 +19,7 @@ import {failure, reply} from "../reply";
 export function registerNetlistTool(server: McpServer) {
   server.registerTool("compare_netlist", {
     title: "Compare a netlist",
-    description: "Sets a netlist exported by a schematic program (KiCad's .net text) against the board and reports what doesn't line up: netlist parts with no board part (with what they could become here), board parts the netlist doesn't name (an off-board switch or buzzer is often meant), pads of a part the board's version doesn't have (its pin count or names differ), refs whose value differs between the two (the same ref can be two different parts), and nets whose membership differs, naming the pins on each side. The two are then read as corresponding or not, not as right or wrong: a mistake where both sides join the same pins for different reasons (a charger's BAT− moved onto the sense resistor's ground: one net either way) has no net-set difference, so read a small diff count as correspondence, never as correctness. With apply, the netlist's nets become the board's required connections, so validate_project checks every connection against them. Reads the formats the editor imports.",
+    description: "Sets a netlist exported by a schematic program (KiCad's .net text) against the board and reports what doesn't line up: netlist parts with no board part (with what they could become here), board parts the netlist doesn't name (an off-board switch or buzzer is often meant), pads of a part the board's version doesn't have (its pin count or names differ), refs whose value differs between the two (the same ref can be two different parts), and nets whose membership differs, naming the pins on each side. The two are then read as corresponding or not, not as right or wrong: a mistake where both sides join the same pins for different reasons (a charger's BAT− moved onto the sense resistor's ground: one net either way) has no net-set difference, so read a small diff count as correspondence, never as correctness. With apply, the netlist's nets become the board's required connections, so validate_project checks every connection against them. It echoes the map it used: the renames given, the refs matched by their own names, and the terminals left out. Reads the formats the editor imports.",
     inputSchema: {
       project: projectInput,
       projectId: projectIdInput,
@@ -60,6 +60,7 @@ export function registerNetlistTool(server: McpServer) {
     // way, so the board's own part of the same name isn't taken for it) and counted under noBoard.
     const excluded = new Set(refEntries.filter(entry => entry.board === "").map(entry => `#${entry.netlist}`.toUpperCase()));
     const refMapProblems: string[] = [];
+    const refMapMerges: {ref: string; netlistRefs: string[]}[] = [];
     if (renamed.length) {
       const inNetlist = new Set(imported.netlist.parts.map(part => part.ref.toUpperCase()));
       const onBoard = new Set([...board.placedIcs, ...board.placedStandardComponents, ...board.placedAdvancedComponents].map(entry => entry.ref.toUpperCase()));
@@ -73,7 +74,9 @@ export function registerNetlistTool(server: McpServer) {
         if (to === "") continue;
         byTarget.set(to.toUpperCase(), [...(byTarget.get(to.toUpperCase()) ?? []), from]);
       }
-      for (const [to, from] of byTarget) if (from.length > 1) refMapProblems.push(`${from.join(" and ")} both map to ${to}: their nets are taken as one part's there.`);
+      // Two netlist parts on one board part is a merge, not a mistake: a bulkhead and its detect
+      // contact are one 3-pin part here. It's named apart from the problems.
+      for (const [to, from] of byTarget) if (from.length > 1) refMapMerges.push({ref: to, netlistRefs: from});
     }
     const readForCompare = mapped === imported.netlist ? imported : {...imported, netlist: mapped};
     const imports = matchParts(readForCompare, board);
@@ -219,8 +222,15 @@ export function registerNetlistTool(server: McpServer) {
     const held = apply ? await keepRequirements(board, result.requirements, from.held) : undefined;
     return reply({
       format: imported.format.name,
-      // The map this run used, as given: what produced these numbers, for the record.
+      // The map this run used, as given, and what it resolved to: every ref that matched by its
+      // own name (the quiet case a missing map hides), the renames, and the terminals left out.
       ...(refMap ? {refMap} : {}),
+      mapping: {
+        ...(renamed.length ? {renamed} : {}),
+        identity: imports.filter(part => pinsByRef.has(part.ref.toUpperCase())
+          && !renamed.some(entry => entry.board.toUpperCase() === part.ref.toUpperCase())).map(part => part.ref),
+        ...(passedRefs.size ? {connectors: [...passedRefs]} : {}),
+      },
       parts: {
         netlist: imports.length,
         onBoard: imports.filter(part => pinsByRef.has(part.ref.toUpperCase())).length,
@@ -231,7 +241,8 @@ export function registerNetlistTool(server: McpServer) {
         ...(partial.length ? {partialParts: partial} : {}),
         ...(renamed.length ? {renamed} : {}),
         ...(refMapProblems.length ? {refMapProblems} : {}),
-        ...(passedRefs.size ? {connectorsPassed: passedRefs.size} : {}),
+        ...(refMapMerges.length ? {refMapMerges} : {}),
+        ...(passedRefs.size ? {connectorsPassed: [...passedRefs]} : {}),
       },
       nets: {compared: expected.length, differences},
       expectNets: expected,
