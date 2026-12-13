@@ -64,6 +64,10 @@ The examples, as the editor reads them (nets join two or more pins, as the Nets 
 | `board-checks-perfboard.json` | perfboard 36×26, 4 holes round it | 34 | 25 | 26 | 10 |
 | `board-checks-stripboard.json` | stripboard 24×14 | 7 | 2 | 7 | 2 |
 
+The perfboard one's wire to J13.1, from the off-board place [-3, 20] to [1, 21], states a width and a slack and no gauge
+(`widthMm` 1.5, `slackMm` 5): loading it and saving must keep both, the shape that once lost two
+fields while keeping two.
+
 The two `board-checks-*.json` boards are made of deliberate mistakes, one of each kind the board
 checks find (`src/project-file/board-checks.ts`): opened, the Nets panel shows 18 problems (5 of
 them errors), 3 notes under Worth a look, 1 part in backwards, 10 pins not connected and 1 wire

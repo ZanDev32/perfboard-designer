@@ -611,7 +611,9 @@ whose wires bend at `via` holes; a `path`'s corners are wire ends instead; `sold
 `add_part` can also make a part of the agent's own, `custom` (a custom module, or with `shape` a part in a
 catalog package) or `chip` (into `customIcs`), checked by the editor's `readCustomPart()`),
 get pin positions, draw it as text (`render_board`, `mcp/src/render-board.ts`), list the board's
-nets (`get_nets`), validate it, make and read share links, and wire it with the editor's own
+nets (`get_nets`), validate it, compare a schematic netlist with it (`compare_netlist`,
+`mcp/src/tools/netlist-tool.ts`: the editor's importer reads the file, the tool reports refs,
+pads and nets that don't line up, and `apply` saves its nets as the requirements), make and read share links, and wire it with the editor's own
 autorouter (`autoroute`, `mcp/src/tools/autoroute-tool.ts`: the nets in `expectNets`, made into
 required connections for the router with every other pin required unused, as `expectNets` means,
 and saved in the project as them, else the project's saved ones; `settings` take `options.ts`'s

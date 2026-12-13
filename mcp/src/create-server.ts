@@ -4,6 +4,7 @@ import {registerCatalogTools} from "./tools/catalog-tools";
 import {registerProjectTools} from "./tools/project-tools";
 import {registerAutorouteTool} from "./tools/autoroute-tool";
 import {registerBoardTools} from "./tools/board-tools";
+import {registerNetlistTool} from "./tools/netlist-tool";
 import {PUBLIC_EDITOR_URL, registerShareLinkTools} from "./tools/share-link-tools";
 import {registerShowBoardTool} from "./tools/show-board-tool";
 import {registerResources} from "./resources";
@@ -19,6 +20,7 @@ export function createServer({editorUrl, imageUrl, storage}: {editorUrl?: string
   registerProjectTools(server);
   registerAutorouteTool(server);
   registerBoardTools(server);
+  registerNetlistTool(server);
   const editor = editorUrl?.trim() || PUBLIC_EDITOR_URL;
   registerShareLinkTools(server, editor, imageUrl, storage);
   registerShowBoardTool(server, editor);
