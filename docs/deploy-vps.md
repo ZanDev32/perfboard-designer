@@ -117,9 +117,13 @@ the build it serves then includes the testing handle (`window.__perfboard`).
   deploys one under its own name and domain (`projects.` on your zone), with no
   `perfboarddesigner.com` routes and accounts off; build the site with
   `PERFBOARD_PROJECTS_URL=https://projects.example.com` (the URL its own links will name) and share
-  dialog short links store there. Two limits on the Workers Free plan: no `cpu_ms` override, so
-  the MCP tools' PNG pictures and autorouter are capped at 30 s, and Durable Objects keep the
-  stored projects as they are.
+  dialog short links store there. Two limits on the Workers Free plan matter. There's no `cpu_ms`
+  override, and the free ceiling is 10 ms of CPU per request: a board of about fifty parts costs
+  `validate_project` and `edit_project` around 20 ms (measured; most of it `checkBoard`, then
+  `computeNets`), so those calls answer `1102 Worker exceeded resource limits` until the Worker is on
+  the Paid plan (30 s default). Lighter calls such as `get_project` and storing a share link still
+  fit; validate a large board on the stdio server instead (`node mcp/dist/server.js`, built from a
+  clean worktree at the commit you mean). And Durable Objects keep the stored projects as they are.
 - The MCP endpoint over HTTP: the same Worker. On the VPS, the stdio server works for agents
   running there: `node mcp/dist/server.js`, built with `cd mcp && bun run build`.
 - The MCP page (`mcp-server/index.html`) still names the public endpoint. Edit it if you host your
