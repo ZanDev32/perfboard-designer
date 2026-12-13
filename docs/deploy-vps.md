@@ -32,6 +32,21 @@ PERFBOARD_PROJECTS_URL=off PERFBOARD_GOOGLE_CLIENT_ID=off bun run build
   Google Analytics and without the consent banner, then build again: the file is copied from
   `assets/`, not bundled.
 
+## A PaaS host
+
+A build-from-repository host (Dokploy, Coolify, Railway) can run `bun run build` itself: point it
+at this repository and branch `main`, and put both `PERFBOARD_*` flags in the application's
+environment, since the build reads them and there is no Dockerfile to set them.
+
+Such a host serves the output with its own static server only when it has one. Railpack reads
+`package.json`'s `start` script, which here is the dev server, so override the container command
+with `bun deploy/serve.ts` (`PORT` defaults to 3000): that serves `dist/` with the caching and
+header policy below, byte ranges included, and nothing of the dev build.
+
+Behind a Cloudflare tunnel the origin is plain HTTP: the tunnel terminates TLS and forwards to the
+host's port 80, so an origin that redirects HTTP to HTTPS loops. Leave the host's own HTTPS and
+certificate off for these domains and let Cloudflare serve TLS.
+
 ## nginx
 
 ```nginx
@@ -98,6 +113,13 @@ the build it serves then includes the testing handle (`window.__perfboard`).
 
 - Short links and accounts: the Cloudflare Worker in `mcp/` (`projects.perfboarddesigner.com`).
   Build with the flags above for a copy without them.
+- Short links can still work on the VPS, through a Worker of your own. `mcp/wrangler.selfhost.toml`
+  deploys one under its own name and domain (`projects.` on your zone), with no
+  `perfboarddesigner.com` routes and accounts off; build the site with
+  `PERFBOARD_PROJECTS_URL=https://projects.example.com` (the URL its own links will name) and share
+  dialog short links store there. Two limits on the Workers Free plan: no `cpu_ms` override, so
+  the MCP tools' PNG pictures and autorouter are capped at 30 s, and Durable Objects keep the
+  stored projects as they are.
 - The MCP endpoint over HTTP: the same Worker. On the VPS, the stdio server works for agents
   running there: `node mcp/dist/server.js`, built with `cd mcp && bun run build`.
 - The MCP page (`mcp-server/index.html`) still names the public endpoint. Edit it if you host your
