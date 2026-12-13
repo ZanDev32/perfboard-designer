@@ -29,6 +29,8 @@ export interface NetsReport {
   unconnected: string[];
   // Wires on no net of two or more pins: they connect nothing.
   strayWires?: number[];
+  // A jumper's own facts, for those that state any: gauge (AWG), insulation, widthMm, slackMm.
+  wireFacts?: {[wire: number]: {gauge?: number; insulation?: string; widthMm?: number; slackMm?: number}};
   // Holes where three or more things are joined.
   junctions: {at: GridPos; joins: string[]}[];
   // Where a wire goes over another wire, or over a hole, without joining it (`bend`: by bending
@@ -47,8 +49,15 @@ export function netsReport(project: ProjectFile, netlist: Netlist, layout: WireL
   };
   const connected = netlist.nets.filter(net => net.pins.length > 1);
   const stray = netlist.nets.filter(net => net.pins.length < 2).flatMap(net => net.wires).map(wireIndex).sort((a, b) => a - b);
+  const wireFacts: NonNullable<NetsReport["wireFacts"]> = {};
+  project.wires.forEach((wire, i) => {
+    const {gauge, insulation, widthMm, slackMm} = wire;
+    if (gauge === undefined && insulation === undefined && widthMm === undefined && slackMm === undefined) return;
+    wireFacts[wireIndex(i)] = {gauge, insulation, widthMm, slackMm};
+  });
   return {
     nets: connected.map(net => ({...(net.name ? {name: net.name} : {}), pins: net.pins.map(pinName), wires: net.wires.map(wireIndex)})),
+    ...(Object.keys(wireFacts).length ? {wireFacts} : {}),
     unconnected: netlist.nets.filter(net => net.pins.length === 1).map(net => net.pins[0]).sort(comparePins).map(pinName),
     ...(stray.length ? {strayWires: stray} : {}),
     junctions: layout.junctions.map(at => ({at, joins: names(at)})),
