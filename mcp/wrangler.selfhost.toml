@@ -70,6 +70,8 @@ new_sqlite_classes = ["AccountHolder", "UserIndex", "LiveLinkHolder"]
 # VPS editor.
 PERFBOARD_PROJECTS_URL = "https://projects.fauzanbasalamah.me"
 PERFBOARD_EDITOR_URL = "https://perfboard.fauzanbasalamah.me/app/"
+# /mcp answers here only, so the address it moved off (projects.) stops working.
+MCP_HOSTS = "perfboard.fauzanbasalamah.me"
 ACCOUNT_ORIGINS = "https://perfboard.fauzanbasalamah.me"
 GOOGLE_CLIENT_ID = "948437971111-tjjclq5gsaachbilim3gvvf0sp8jhdnp.apps.googleusercontent.com"
 

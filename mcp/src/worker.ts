@@ -38,6 +38,9 @@ interface Env extends AccountEnv {
   PERFBOARD_EDITOR_URL?: string;
   // Where stored projects are served; https://projects.perfboarddesigner.com when unset.
   PERFBOARD_PROJECTS_URL?: string;
+  // The hosts allowed to answer /mcp, comma-separated; any host when unset. Set it so an address
+  // the endpoint has moved off stops answering, rather than quietly staying live.
+  MCP_HOSTS?: string;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -187,14 +190,20 @@ async function edgeCached(request: Request, ctx: ExecutionContext, respond: () =
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const {pathname, origin} = new URL(request.url);
+    const {pathname, origin, host} = new URL(request.url);
+    // Pinned hosts for /mcp (MCP_HOSTS): elsewhere the endpoint says where it went.
+    const mcpHosts = (env.MCP_HOSTS ?? "").split(",").map(name => name.trim()).filter(Boolean);
+    const mcpMovedTo = mcpHosts.length > 0 && !mcpHosts.includes(host) ? `https://${mcpHosts[0]}/mcp` : undefined;
     // Accounts answer with their own CORS: for their own pages only, with the session cookie.
     if (isAccountPath(pathname)) return handleAccountRequest(request, env, projectsBaseUrl(env.PERFBOARD_PROJECTS_URL));
     if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: CORS_HEADERS});
     if (isLivePath(pathname)) return withCors(await handleLiveRequest(request, env));
     // A page of its own, opened from an email: no CORS, since no other page calls it.
     if (isUnsubscribePath(pathname)) return handleUnsubscribeRequest(request, env);
-    if (pathname === "/") return withCors(new Response(ABOUT.replaceAll("<this address>", origin), {headers: {"Content-Type": "text/plain; charset=utf-8"}}));
+    if (pathname === "/") {
+      const moved = mcpMovedTo ? `The MCP endpoint is at ${mcpMovedTo}.\n\n` : "";
+      return withCors(new Response(moved + ABOUT.replaceAll("<this address>", origin), {headers: {"Content-Type": "text/plain; charset=utf-8"}}));
+    }
     if (pathname === "/render.svg") return withCors(await edgeCached(request, ctx, () => handleImageRequest(request, "svg")));
     if (pathname === "/render.png") return withCors(await edgeCached(request, ctx, () => handleImageRequest(request, "png")));
     if (pathname === "/projects") {
@@ -210,6 +219,7 @@ export default {
       return withCors(await edgeCached(request, ctx, () => handleStoredProjectRequest(request, durableProjectStorage(env))));
     }
     if (pathname !== "/mcp") return withCors(new Response("Not found: the MCP server is at /mcp.\n", {status: 404}));
+    if (mcpMovedTo) return withCors(new Response(`The MCP endpoint is at ${mcpMovedTo}, not this address.\n`, {status: 404}));
     // Stateless, so no stream for server-sent messages to open and no session to end.
     if (request.method !== "POST") {
       return withCors(new Response("Method not allowed: POST JSON-RPC messages to /mcp.\n", {status: 405, headers: {Allow: "POST, OPTIONS"}}));
