@@ -26,7 +26,7 @@ export function registerNetlistTool(server: McpServer) {
       netlist: z.string().describe("The netlist file's text, as the schematic program exported it (KiCad: File > Export > Netlist, its .net file)."),
       fileName: z.string().optional().describe('Its file name, so the format is known from its extension (default "netlist.net").'),
       refMap: z.record(z.string(), z.string()).optional()
-        .describe('The schematic ref to the board ref where they differ, {"U2": "M1", "J17": "J10"}: refs get renumbered on a board. Both sides are reported by their own names. Two netlist refs on one board ref are allowed and named (a bulkhead and its detect contact on one 3-pin part).'),
+        .describe('The schematic ref to the board ref where they differ, {"U2": "M1", "J17": "SW1"}: refs get renumbered on a board. Both sides are reported by their own names. Two netlist refs on one board ref are allowed and named (a bulkhead and its detect contact on one 3-pin part). An empty target ("C1": "") says that netlist part has no board part at all, whatever the board calls something by this name. Map a cable header to the device it carries (the encoder header to SW1), never to the connector it ends in: connectors pass and the device would vanish.'),
       connectors: z.enum(["pass", "report"]).optional()
         .describe('"pass" (default): a socket strip, JST, screw terminal or pin header (the definition says `connector`) is a terminal, not an element of a net: its pins join and leave the comparison on both sides, so a socket the devkit sits in and a JST a harness ends in do not read as extra connections. "report": compare everything, connectors included.'),
       apply: z.boolean().optional().describe("Write the netlist's nets as the board's required connections, replacing any it has (the editor's import does the same, and lists them in its Nets panel). The reply's projectId keeps the change. Left out, nothing changes."),
@@ -49,16 +49,23 @@ export function registerNetlistTool(server: McpServer) {
     // The board's refs under the schematic's names, when a map is given.
     const renamed = refMap ? Object.entries(refMap).map(([netlist, board]) => ({netlist, board})) : [];
     const mapped = renamed.length ? relabel(imported.netlist, refMap as Record<string, string>) : imported.netlist;
+    // A netlist ref given an empty board ref has no board part: it's kept apart (renamed out of the
+    // way, so the board's own part of the same name isn't taken for it) and counted under noBoard.
+    const excluded = new Set(renamed.filter(entry => entry.board === "").map(entry => `#${entry.netlist}`.toUpperCase()));
     const refMapProblems: string[] = [];
     if (renamed.length) {
       const inNetlist = new Set(imported.netlist.parts.map(part => part.ref.toUpperCase()));
       const onBoard = new Set([...board.placedIcs, ...board.placedStandardComponents, ...board.placedAdvancedComponents].map(entry => entry.ref.toUpperCase()));
       for (const {netlist: from, board: to} of renamed) {
         if (!inNetlist.has(from.toUpperCase())) refMapProblems.push(`${from} is in refMap but not in the netlist.`);
-        if (!onBoard.has(to.toUpperCase())) refMapProblems.push(`${from} maps to ${to}, which isn't on the board.`);
+        if (to && !onBoard.has(to.toUpperCase())) refMapProblems.push(`${from} maps to ${to}, which isn't on the board.`);
+
       }
       const byTarget = new Map<string, string[]>();
-      for (const {netlist: from, board: to} of renamed) byTarget.set(to.toUpperCase(), [...(byTarget.get(to.toUpperCase()) ?? []), from]);
+      for (const {netlist: from, board: to} of renamed) {
+        if (to === "") continue;
+        byTarget.set(to.toUpperCase(), [...(byTarget.get(to.toUpperCase()) ?? []), from]);
+      }
       for (const [to, from] of byTarget) if (from.length > 1) refMapProblems.push(`${from.join(" and ")} both map to ${to}: their nets are taken as one part's there.`);
     }
     const readForCompare = mapped === imported.netlist ? imported : {...imported, netlist: mapped};
@@ -103,9 +110,11 @@ export function registerNetlistTool(server: McpServer) {
     const netlistRefs = new Set(imports.map(part => part.ref.toUpperCase()));
 
     // Parts the netlist names that the board doesn't have at all, and what they'd become.
+    const shownRef = (ref: string) => excluded.has(ref.toUpperCase()) ? ref.slice(1) : ref;
     const notOnBoard = imports.filter(part => !pinsByRef.has(part.ref.toUpperCase())).map(part => ({
-      ref: part.ref, value: part.value, ...(part.footprint ? {footprint: part.footprint} : {}),
-      becomes: part.suggested.label, ...(part.note ? {note: part.note} : {}), ...(part.sure ? {} : {guess: true}),
+      ref: shownRef(part.ref), value: part.value, ...(part.footprint ? {footprint: part.footprint} : {}),
+      ...(excluded.has(part.ref.toUpperCase()) ? {noBoard: true} : {becomes: part.suggested.label}),
+      ...(part.note ? {note: part.note} : {}), ...(part.sure ? {} : {guess: true}),
     }));
     // The board's parts the netlist doesn't name; a part off the board is usually meant.
     const boardOnly = partPins(board).filter(part => !netlistRefs.has(part.ref.toUpperCase()))
@@ -146,10 +155,11 @@ export function registerNetlistTool(server: McpServer) {
       const ref = part.ref.toUpperCase();
       const mine = (valueByRef.get(ref) ?? madeByRef.get(ref)) as string;
       if (sameValue(part.value, mine)) return [];
-      const words = mine.toLowerCase();
-      const said = part.value.trim().toLowerCase();
-      if (said && words.includes(said)) return [];
-      return [{ref: part.ref, netlist: part.value, board: mine, ...(madeByRef.has(ref) ? {made: true} : {})}];
+      // The netlist's value inside the board's name is usually the same part ("LR2021" in
+      // "LoRa2021 Module (LR2021)"), but a suffix can be a different part ("LM317" and "LM317L"):
+      // it's reported softly, so a real difference stays visible.
+      const contained = containedValue(part.value, mine);
+      return [{ref: part.ref, netlist: part.value, board: mine, ...(contained ? {sameByContainment: true} : {}), ...(madeByRef.has(ref) ? {made: true} : {})}];
     });
 
     // The netlist's nets as the board's pins, and the board's nets among those pins only: a pin
@@ -205,12 +215,24 @@ export function registerNetlistTool(server: McpServer) {
 
 // The netlist with its refs under the board's names, so the matcher and the import see one part.
 function relabel(netlist: SchematicNetlist, refMap: Record<string, string>): SchematicNetlist {
-  const name = (ref: string) => Object.entries(refMap).find(([from]) => from.toUpperCase() === ref.toUpperCase())?.[1] ?? ref;
+  // "" means no board part: a name starting with "#" matches nothing on a board.
+  const name = (ref: string) => {
+    const to = Object.entries(refMap).find(([from]) => from.toUpperCase() === ref.toUpperCase())?.[1];
+    if (to === undefined) return ref;
+    return to === "" ? `#${ref}` : to;
+  };
   return {
     ...netlist,
     parts: netlist.parts.map(part => ({...part, ref: name(part.ref)})),
     nets: netlist.nets.map(net => ({...net, nodes: net.nodes.map(node => ({...node, ref: name(node.ref)}))})),
   };
+}
+
+// The netlist's value as part of the board's name or value, ignoring case and spacing.
+function containedValue(value: string, mine: string): boolean {
+  const said = value.trim().toLowerCase().replace(/\s+/g, "");
+  const words = mine.toLowerCase().replace(/\s+/g, "");
+  return said.length >= 2 && words.includes(said) && said !== words;
 }
 
 // Two values as a person reads them: "10uF" and "10u" are one value, "100nF" and "10uF" aren't.
