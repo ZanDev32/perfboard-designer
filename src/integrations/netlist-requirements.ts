@@ -107,7 +107,8 @@ export function importRequirements(
       const pins = boardPart.pins.map(({pin, label}) => ({pin, ...(label ? {label} : {})}));
       const definitionId = boardEntry.kind === "ic" ? undefined : boardEntry.entry.definitionId;
       components.push({id, ref: boardPart.ref, name: boardPart.part, pins, part: boardPartPlan(boardEntry)});
-      padMaps.set(imported.ref, {id, map: mapPads(imported.pads, pins, {definitionId, chip: boardPart.kind === "ic", polarizedPads})});
+      // A pick may give the pads' own mapping, as when a cable reorders a part's pins.
+      padMaps.set(imported.ref, {id, map: pick.pads ?? mapPads(imported.pads, pins, {definitionId, chip: boardPart.kind === "ic", polarizedPads})});
       onBoard++;
       continue;
     }
