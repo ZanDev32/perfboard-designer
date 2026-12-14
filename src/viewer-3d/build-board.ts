@@ -256,7 +256,13 @@ export function buildWire(kit: SceneKit, wire: StackedWire): Group {
   for (const end of [fitted.from, fitted.to]) {
     if (end?.kind !== "plug") continue;
     const material = end.pale ? kit.standard("jst-nylon", {color: "#efe6cc", roughness: 0.6}) : kit.blackPlasticMaterial;
-    group.add(kit.box(end.across, end.top - end.base, end.deep, material, new Vector3(end.at.x, (end.base + end.top) / 2, end.at.z)));
+    const start = end.side ? end.mouth ?? 0 : 0;
+    const center = end.side
+      ? new Vector3(end.at.x + end.side.x * (start + end.deep / 2), (end.base + end.top) / 2, end.at.z + end.side.z * (start + end.deep / 2))
+      : new Vector3(end.at.x, (end.base + end.top) / 2, end.at.z);
+    const plug = kit.box(end.across, end.top - end.base, end.deep, material, center);
+    if (end.side) plug.rotation.y = Math.atan2(end.side.x, end.side.z);
+    group.add(plug);
   }
   ends.forEach(({hole}, i) => {
     // Soldered to a lifted part's pin in the air: a bead of solder round the pin there.

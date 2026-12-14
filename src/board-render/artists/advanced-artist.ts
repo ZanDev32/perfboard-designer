@@ -37,7 +37,12 @@ const TILE_PAD_COLOR = "#e8d296";
 // A fine-pitch pad and the trace fanning it out to its pin, on a part that draws its own pads.
 const FINE_PAD_COLOR = "#d8b25e";
 const FINE_PAD_TRACE = "#b08a3c";
+// A trace under the solder mask, as on a real adapter: the board's light green, not bare copper.
+const FINE_TRACE_COLOR = "#94bc5d";
 const DEFAULT_PAD_DIAMETER = 0.35;
+const DEFAULT_MOUNTING_HOLE_DIAMETER = 0.69;
+// A drilled hole, through a pad or a part's own board: the board's dark behind the copper.
+const DRILL_COLOR = "#0a170b";
 const TILE_PAD_RADIUS_RATIO = 0.13;
 const LABEL_GAP = 3;
 
@@ -127,15 +132,35 @@ function iconBox(painter: Painter, g: AdvancedGeometry, rect: Rect, quarterTurne
   return {w: side, h: side};
 }
 
+// The holes drilled through the part's own board (a definition's mountingHoles): dark, with the
+// board's cut edge showing, drawn under the copper and the pads.
+function drawMountingHoles(painter: Painter, g: AdvancedGeometry) {
+  if (!g.mountingHoles.length) return;
+  const radius = (g.def.mountingHoleDiameter ?? DEFAULT_MOUNTING_HOLE_DIAMETER) / 2 * GRID_PITCH_PX;
+  for (const hole of g.mountingHoles) painter.circle(hole.x, hole.y, radius, {fill: DRILL_COLOR, stroke: {paint: FINE_PAD_TRACE, width: 1}});
+}
+
+// The copper traces a definition draws on its own board (an adapter's fan-out).
+function drawTraces(painter: Painter, g: AdvancedGeometry) {
+  for (const trace of g.traces) painter.line(trace, {paint: FINE_TRACE_COLOR, width: 20});
+}
+
 // The pads a definition draws at a pitch finer than the board's (a 2.0 mm castellated module on its
-// adapter): the trace from each pad to the pin of the same index, then the pad itself. Not pins.
+// adapter), a ring round a hole when it's a plated-through one, and each pad's own name. Not pins.
 function drawPads(painter: Painter, g: AdvancedGeometry) {
   if (!g.pads.length) return;
   const radius = (g.def.padDiameter ?? DEFAULT_PAD_DIAMETER) / 2 * GRID_PITCH_PX;
-  if (g.pads.length === g.pins.length) {
-    g.pads.forEach((pad, i) => painter.line([pad, g.pins[i]], {paint: FINE_PAD_TRACE, width: 2}));
-  }
-  for (const pad of g.pads) painter.circle(pad.x, pad.y, radius, {fill: FINE_PAD_COLOR, stroke: {paint: FINE_PAD_TRACE, width: 1}});
+  const hole = (g.def.padHoleDiameter ?? 0) / 2 * GRID_PITCH_PX;
+  g.pads.forEach((pad, i) => {
+    painter.circle(pad.x, pad.y, radius, {fill: FINE_PAD_COLOR, stroke: {paint: FINE_PAD_TRACE, width: 1}});
+    if (hole > 0) painter.circle(pad.x, pad.y, hole, {fill: DRILL_COLOR});
+    // A pad's own name, printed inside the body beside it (a module's silkscreen).
+    const label = g.def.padLabels?.[i];
+    if (label) {
+      const inward = pad.y < g.bodyRect.y + g.bodyRect.h / 2 ? 1 : -1;
+      drawPinLabel(painter, {text: label, at: {x: pad.x, y: pad.y + inward * 0.55 * GRID_PITCH_PX}});
+    }
+  });
 }
 
 function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look: PartLook) {
@@ -169,7 +194,7 @@ function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look:
       drawn = painter.image(icon, -w / 2, -h / 2, w, h);
     });
   }
-  if (!drawn) {
+  if (!drawn && def.fallbackLabel) {
     painter.text(def.fallbackLabel, g.iconAnchor.x, g.iconAnchor.y, {
       font: {family: "sans", size: def.noIcon ? 13 : 11, weight: 700}, color: "#ffffff", align: "center", baseline: "middle",
       // A user-made part's name is as long as its maker wrote it: kept within the body.
@@ -177,6 +202,8 @@ function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look:
     });
   }
 
+  drawMountingHoles(painter, g);
+  drawTraces(painter, g);
   drawPads(painter, g);
   if (skipBody && look.selected) drawBodyShape(painter, g, {stroke: {paint: SELECTION_COLOR, width: 3}});
 
@@ -189,7 +216,7 @@ function drawBody(painter: Painter, g: AdvancedGeometry, rotation: number, look:
 // all its pins as the realistic drawing does; a symbol shows only the names this board gives them.
 function drawSymbol(painter: Painter, part: SavedAdvancedComponent, look: PartLook) {
   const g = advancedPartGeometry(part);
-  if (!g || g.pins.length === 0) return;
+  if (!g) return;
   const paint = symbolPaint(look);
   const symbol = g.def.symbol;
   const selected = !!look.selected;
@@ -230,7 +257,7 @@ export const advancedArtist: PartArtist<SavedAdvancedComponent> = {
 
   draw(painter, part, look) {
     const g = advancedPartGeometry(part);
-    if (!g || g.pins.length === 0) return;
+    if (!g) return;
     painter.group(look.ghost ? {opacity: GHOST_OPACITY} : {}, () => {
       if (g.def.perPinIcon) drawTiledPins(painter, g, part.rotation, look);
       else drawBody(painter, g, part.rotation, look);
@@ -241,7 +268,7 @@ export const advancedArtist: PartArtist<SavedAdvancedComponent> = {
   // (pin 1's blue) in it. Not for pin blocks, whose tiles are the pins.
   drawPinMarks(painter, part) {
     const g = advancedPartGeometry(part);
-    if (!g || g.def.perPinIcon) return;
+    if (!g || g.def.perPinIcon || g.def.hidePinMarks) return;
     g.pins.forEach((pin, i) => drawPinMark(painter, pin.x, pin.y, i === 0));
   },
 

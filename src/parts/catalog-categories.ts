@@ -41,6 +41,7 @@ const CATEGORY_LIST = [
   {id: "displays", name: "Displays", icon: "🔢", keywords: ["display", "seven segment", "digit", "indicator"]},
   {id: "sensors", name: "Sensors & Audio", icon: "🌡️", keywords: ["sensor", "temperature", "humidity", "infrared", "microphone", "audio"]},
   {id: "batteries", name: "Batteries", icon: "🔋", keywords: ["battery", "cell", "holder", "power"]},
+  {id: "antennae", name: "Antennas", icon: "📡", keywords: ["antenna", "rf", "fpc", "sma"]},
   {id: "outputs", name: "Relays, Buzzers & Speakers", icon: "🔔", keywords: ["output", "relay", "buzzer", "speaker", "sound"]},
   {id: "motors", name: "Motors & Servos", icon: "⚙️", keywords: ["motor", "servo", "actuator", "robot"]},
 ] as const;

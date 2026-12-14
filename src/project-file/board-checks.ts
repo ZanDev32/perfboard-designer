@@ -241,7 +241,7 @@ function checkHoles({project, parts, holes, plugged, problems}: Board) {
   const overlaps = (a: Box, b: Box) =>
     a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01;
   parts.forEach((a, i) => parts.slice(i + 1).forEach(b => {
-    if (a.body && b.body && !clashing.has(`${a.ref}|${b.ref}`) && overlaps(a.body, b.body)) {
+    if (a.body && b.body && !a.stacked && !b.stacked && !clashing.has(`${a.ref}|${b.ref}`) && overlaps(a.body, b.body)) {
       problems.push({level: "warning", kind: "parts-overlap", refs: [a.ref, b.ref]});
     }
   }));

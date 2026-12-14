@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 197.2 150.5">
+  <rect x="0.75" y="0.75" width="195.7" height="149" rx="3" fill="#1d2f52" stroke="#101a30" stroke-width="1.5"/>
+  <rect x="168" y="6" width="24" height="138.5" rx="2" fill="#15223c"/>
+  <rect x="5" y="6" width="158" height="138.5" rx="2.5" fill="#c9ced4" stroke="#8e949c" stroke-width="1.5"/>
+  <rect x="8" y="9" width="152" height="132.5" rx="1.5" fill="none" stroke="#b3b9c1" stroke-width="1"/>
+  <line x1="84" y1="12" x2="84" y2="138.5" stroke="#b8bec6" stroke-width="1"/>
+  <text x="84" y="79" font-family="sans-serif" font-size="13" font-weight="700" fill="#7c828a" text-anchor="middle" letter-spacing="2">LR2021</text>
+  <circle cx="12" cy="143.5" r="2" fill="#f2f4f7"/>
+</svg>

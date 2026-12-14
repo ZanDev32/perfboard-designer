@@ -4,10 +4,11 @@ import type {ProjectFile, SavedWire} from "../project-file/project-file";
 import {partPins} from "../project-file/pin-positions";
 import {isBottomWire, isSolderPath, solderPathHoles, wirePoints} from "../project-file/wire-path";
 import {isLead, WireEndFittings, WireFitting, wireFittings} from "../project-file/wire-fittings";
-import {BOARD_BOTTOM_Y, BoardFrame, OFF_BOARD_LIFT, OFF_BOARD_PIN_JOINT_Y} from "./scene-kit";
+import {BOARD_BOTTOM_Y, BoardFrame, OFF_BOARD_LIFT, OFF_BOARD_PIN_JOINT_Y, PITCH} from "./scene-kit";
 import {isOnBoard} from "../project-file/off-board";
 import {wireRadius} from "./wire-paths";
 import {leanAbout} from "./lean";
+import {MODULE_BOARD_TOP} from "./parts/custom-module";
 
 // Where each jumper wire lies in 3D: laid on the board in the order the file lists them (the order
 // the 2D board draws them in, a later wire on top), each one lifted just enough to clear what's
@@ -54,7 +55,9 @@ export interface StackedWire {
 // top (`pale`: a JST's nylon, else a dupont's black); or a screw terminal's opening, the wire going
 // in along `inward`.
 export type FittedEnd =
-  | {kind: "plug"; at: Vector3; base: number; top: number; across: number; deep: number; pale: boolean}
+  | {kind: "plug"; at: Vector3; base: number; top: number; across: number; deep: number; pale: boolean;
+      // An edge socket's plug slides in horizontally: which way, from what mouth, to where.
+      side?: Vector3; mouth?: number; reach?: number}
   | {kind: "screw"; opening: Vector3; inward: Vector3};
 
 // Where plugs stand (mm): a dupont housing pushed onto a header's pins sits on its plastic, one
@@ -62,6 +65,14 @@ export type FittedEnd =
 const PLUG_SIDE = 2.4;
 const PLUG_HEIGHTS: Record<"pin" | "socket" | "jst", [number, number]> = {pin: [2.5, 16.5], socket: [8.5, 20.5], jst: [1.6, 10]};
 const JST_DEPTH = 3.6;
+// An edge JST socket (its definition gives a `front`) is the catalog connector turned: its plug is
+// the same plug turned with it, its length running the way it slides in.
+const EDGE_PLUG_Y = MODULE_BOARD_TOP + 3;
+// The original XH plug's own length: top minus base as the catalog lists them, and how far it
+// sits inside the socket's mouth.
+const EDGE_PLUG_LENGTH = PLUG_HEIGHTS.jst[1] - PLUG_HEIGHTS.jst[0];
+const EDGE_PLUG_INSERT = 6;
+
 // The height (mm) of a screw terminal's opening, a 2.54 mm block's lower.
 const SCREW_ENTRY = 3.6;
 const FINE_SCREW_ENTRY = 2.9;
@@ -462,6 +473,18 @@ function fittedEnd(fitting: WireFitting, frame: BoardFrame, lift: number): Fitte
     const opening = new Vector3(frame.x(gridToPx(fitting.at[0] + fx * reach)), y + lift, frame.z(gridToPx(fitting.at[1] + fy * reach)));
     return {kind: "screw", opening, inward: new Vector3(-fx, 0, -fy)};
   }
+  if (fitting.kind === "jst" && fitting.facing) {
+    // A JST socket at a part's edge: the catalog XH plug, turned so it slides in from outside.
+    const [sideX, sideY] = fitting.facing;
+    const mouth = (fitting.reach ?? 0) * PITCH - EDGE_PLUG_INSERT;
+    const height = lift + EDGE_PLUG_Y;
+    // Each contact takes its own plug, ending at the socket's mouth where that pin is.
+    return {
+      kind: "plug", at: new Vector3(frame.x(gridToPx(fitting.at[0])), lift, frame.z(gridToPx(fitting.at[1]))),
+      base: height - JST_DEPTH / 2, top: height + JST_DEPTH / 2, across: PLUG_SIDE, deep: EDGE_PLUG_LENGTH, pale: true,
+      side: new Vector3(sideX, 0, sideY), mouth, reach: mouth + EDGE_PLUG_LENGTH,
+    };
+  }
   const [base, top] = PLUG_HEIGHTS[fitting.kind];
   // A JST housing is deeper than it's wide, across the header.
   const deep = fitting.kind === "jst" ? JST_DEPTH : PLUG_SIDE;
@@ -476,8 +499,16 @@ function fittedEnd(fitting: WireFitting, frame: BoardFrame, lift: number): Fitte
 // front of it (as the 2D board draws it, leadLine()), rather than to its pin's hole.
 function leadRoute(frame: BoardFrame, wire: SavedWire, fitted: StackedWire["fitted"]): FlatPlace[] {
   const places = holePlaces(frame, wirePoints(wire));
+  // Into an edge socket's plug from outside: the lead ends at the plug's back, out past the edge.
+  const endOf = (end: StackedWire["fitted"][keyof StackedWire["fitted"]]): FlatPlace | undefined =>
+    end?.kind === "plug" && end.side && end.reach
+      ? {x: end.at.x + end.side.x * end.reach, z: end.at.z + end.side.z * end.reach}
+      : undefined;
   if (fitted.to?.kind === "screw") places.splice(places.length - 1, 1, ...inAtOpening(fitted.to, places[places.length - 2]));
   if (fitted.from?.kind === "screw") places.splice(0, 1, ...inAtOpening(fitted.from, places[1]).reverse());
+  const from = endOf(fitted.from), to = endOf(fitted.to);
+  if (from) places[0] = from;
+  if (to) places[places.length - 1] = to;
   return rounded(places, LEAD_BEND_RADIUS);
 }
 
@@ -500,6 +531,7 @@ function inAtOpening(end: Extract<FittedEnd, {kind: "screw"}>, before: FlatPlace
 // off the board), down where a wire lies; on the pin of a part off the board, lifted with it, on its
 // pin below its body.
 function endRest(end: FittedEnd | undefined, radius: number, onLiftedPin = false): {height: number; hold: number} {
+  if (end?.kind === "plug" && end.side) return {height: (end.base + end.top) / 2, hold: 2};
   if (end?.kind === "plug") return {height: end.top + PLUG_RISE + PLUG_BEND, hold: PLUG_BEND};
   if (end?.kind === "screw") return {height: end.opening.y, hold: SCREW_APPROACH};
   if (onLiftedPin) return {height: OFF_BOARD_PIN_JOINT_Y, hold: LANDING};
@@ -523,8 +555,8 @@ function leadHeights(path: FlatPoint[], from: {height: number; hold: number}, to
 // the line where it runs on (endRest()).
 function outOfPlugs(line: Vector3[], fitted: StackedWire["fitted"]): Vector3[] {
   let out = line;
-  if (fitted.from?.kind === "plug") out = outOfPlug(out, fitted.from);
-  if (fitted.to?.kind === "plug") out = outOfPlug([...out].reverse(), fitted.to).reverse();
+  if (fitted.from?.kind === "plug" && !fitted.from.side) out = outOfPlug(out, fitted.from);
+  if (fitted.to?.kind === "plug" && !fitted.to.side) out = outOfPlug([...out].reverse(), fitted.to).reverse();
   return out;
 }
 

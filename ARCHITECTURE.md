@@ -652,7 +652,9 @@ polarity go by what a part marks its pins as itself (`pinMarks()` in `rails.ts`:
 
 - `advancedPartShape(def, placement)`: a fixed-pin part's pins, covered holes, outline, icon
   anchor and body box, plus the fine-pitch `pads` a definition draws (drawn and modelled at their
-  real pitch, never pins: they join nothing and hold no wire);
+  real pitch, never pins: they join nothing and hold no wire; `padHoleDiameter` makes one a plated
+  through-hole) and its `mountingHoles`, holes drilled through the part's own board (art only, like
+  pads);
 - `advancedPinOffsets(def, rows, cols)`: its pins before rotation (a header block's lattice);
 - `icPins(placement)`: a chip's pins in DIP order, with the side of the chip each is on.
 
@@ -1081,7 +1083,8 @@ they never disagree.
   a part plugged into female headers), a pin off the board, a part across its edge or unknown, a
   two-lead part with both leads in one hole, a wire of no length.
 - **Warnings** are likely mistakes: two parts' thin leads in one hole (they fit, but are hard to
-  solder well), overlapping bodies, duplicate wires, a wire end in an empty hole (on a perfboard)
+  solder well), overlapping bodies (not a part whose definition is `stacked`, which mounts on
+  another: a module soldered to its adapters), duplicate wires, a wire end in an empty hole (on a perfboard)
   or a cut one, a pin in a cut hole, two plugs on one pin, a part shorted out, supply rails shorted,
   a part in backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no
   pins, jumpers sharing a net but stating different conductor widths, a wire running under a part's body known to sit flush (a chip not in female headers, or a

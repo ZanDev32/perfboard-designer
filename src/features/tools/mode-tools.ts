@@ -5,6 +5,7 @@ import {ActiveTool} from "../../state/ToolState";
 import {selectAt, selectLine} from "../board-selection";
 import {addDescriptionToDot} from "../dot-notes";
 import {findPartAt, removePart} from "../placed-parts";
+import {refusesRemoval} from "../attached-parts";
 import {ToolBehavior} from "./tool";
 
 // The tool rail's three modes (and Cut, in cut-tool.ts).
@@ -24,7 +25,7 @@ export const eraserTool: ToolBehavior<Extract<ActiveTool, {kind: "eraser"}>> = {
   onPointerDown(_tool, {x, y, hoverDot}) {
     const part = findPartAt(x, y);
     if (part) {
-      removePart(part);
+      if (!refusesRemoval([part])) removePart(part);
       return true;
     }
     selectLine(x, y);

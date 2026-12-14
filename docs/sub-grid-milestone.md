@@ -54,7 +54,7 @@ Acceptance: the adapter draws its 2.0 mm pads 2.0 mm apart and a 2.54 mm row tha
 exactly as today; the printer/PDF and 3D show the pads; `validate_project` output is unchanged on
 `examples/*`; no file format change (pads are catalog data, not placed data).
 
-Shipped: `pads`/`padDiameter` on a definition, drawn with a fan-out trace to the pin of the same index (2D, 3D, MCP), with the adapter's 20 pads at 2.0 mm. No file format change.
+Shipped: `pads`/`padDiameter` on a definition, drawn with a fan-out trace to the pin of the same index (2D, 3D, MCP), with the adapter's 20 pads at 2.0 mm. No file format change. Later: `padHoleDiameter` draws a pad as the plated through-hole it is, and `mountingHoles`/`mountingHoleDiameter` a part's own board holes (art only, like pads); the LR2021's 10P adapter used them at its printed 25.96 x 10.87 mm. The final BOM instead uses the Waveshare Core2021-HF-M breakout (`core2021-hf-m`, 2x8 2.54 mm headers, 22 x 19 mm), so the bare module and its adapter are gone.
 
 ## C: fine coordinates
 

@@ -56,6 +56,17 @@ export interface AdvancedComponentDefinition {
   pads?: PinOffset[];
   // A pad's diameter, in grid units (default 0.35, about 0.9 mm).
   padDiameter?: number;
+  // A name for each pad (in `pads` order), printed inside the part's body beside it: a module's
+  // pad names ("VCC", "MISO"), which a part with no pins has no pin labels for.
+  padLabels?: string[];
+  // A pad's hole, in grid units (0: a solid pad). A plated-through adapter's pads are rings round
+  // this hole, so the 2.0 mm side reads as the through-holes it is.
+  padHoleDiameter?: number;
+  // Holes drilled through the part's own board (mounting holes), in grid units, unrotated. Art
+  // like pads: nothing joins them, they hold no wire and aren't hit-tested.
+  mountingHoles?: PinOffset[];
+  // A mounting hole's diameter, in grid units (default 0.69, about 1.75 mm).
+  mountingHoleDiameter?: number;
   // Closed polygon (grid units, unrotated) tracing the body's outline for parts whose
   // physical package isn't just a box around its pins. Rotates along with the pins.
   // Falls back to a padded rectangle around the pins when omitted.
@@ -106,6 +117,19 @@ export interface AdvancedComponentDefinition {
   // When it goes in as the board is built, where that isn't its category's (build-stages.ts): a
   // header goes in with the sockets, a TO-220 transistor with the regulators.
   buildStage?: BuildStage;
+  // A part that sits on other parts (a module soldered onto its adapters): its body overlapping
+  // theirs is what it does, so the board's overlap check leaves it alone.
+  stacked?: boolean;
+  // Pins that are wiring anchors only, with no solder pin to show: a module whose interface is a
+  // plug-in connector (the e-Paper HAT's GH1.25). Its pin marks aren't drawn; the connector art is.
+  hidePinMarks?: boolean;
+  // Copper traces drawn on the part's own board (art only, grid units): each entry a polyline
+  // through its corners, drawn with the pads' trace width.
+  traces?: PinOffset[][];
+  // Where the part may be placed: only on other placed parts. `attach` names the pads (indices
+  // into `pads`) that must line up with the candidates' pins or pads; all of them must, by at
+  // least `count` different parts. `message` says what is missing when they aren't there.
+  mountsOn?: {definitionId: string; count: number; on: "pins" | "pads"; attach?: number[]; tolerance?: number; message: string};
   // A connector, which a lead from a part off the board is fastened to rather than soldered: how.
   connector?: ConnectorKind;
   // The side that has to face out of the board, on a part that has one: a socket's or jack's
@@ -378,7 +402,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   },
   {
     id: "header-pins", refPrefix: "J", category: "connectors", buildStage: "sockets", name: "Header Pins", fallbackLabel: "HDR",
-    keywords: ["header", "pin header", "jumper", "dupont"],
+    keywords: ["header", "pin header", "jumper", "dupont", "round hole", "40p"],
     // Only the 1x1 default lives here - the real lattice is the placed instance's rows/cols.
     pinOffsets: [{dx: 0, dy: 0}],
     gridSizable: true, perPinIcon: true, connector: "pin"
@@ -436,7 +460,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   },
   {
     id: "female-header", refPrefix: "J", category: "connectors", buildStage: "sockets", name: "Female Header (2.54 mm)", fallbackLabel: "SOCK",
-    keywords: ["socket", "female pins", "receptacle", "dupont", "module"],
+    keywords: ["socket", "female pins", "receptacle", "dupont", "module", "round hole", "40p"],
     pinOffsets: [{dx: 0, dy: 0}], gridSizable: true, perPinIcon: true, connector: "socket"
   },
   {
@@ -502,7 +526,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   },
   {
     id: "thermistor", refPrefix: "RT", category: "passives.resistors", name: "NTC Thermistor (NTCLE100E3, 2.54 mm)", fallbackLabel: "NTC", symbol: "thermistor",
-    keywords: ["temperature", "sensor", "negative temperature coefficient", "thermal", "vishay"],
+    keywords: ["temperature", "sensor", "negative temperature coefficient", "thermal", "vishay", "103at", "semitec", "10k"],
     pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
     bodyOutline: rectangularOutline(-0.248, -0.591, 1.248, 0.591), iconFillsBody: true,
     pinLabelOffset: {dx: 0, dy: -0.9}, unit: "Ω", freeFormValue: true
@@ -719,7 +743,7 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
   },
   // JST XH (B2B-XH-A family): 2.5 mm pitch formed to 2.54 mm, in a housing 4.9 mm longer than
   // the pin row and 5.75 mm deep. The 5-pin one takes a 28BYJ-48 stepper's plug.
-  ...[2, 3, 4, 5].map((count): AdvancedComponentDefinition => ({
+  ...[2, 3, 4, 5, 9].map((count): AdvancedComponentDefinition => ({
     id: `jst-xh-${count}`, refPrefix: "J", category: "connectors", name: `JST XH Connector (${count}-pin, formed)`, fallbackLabel: `XH${count}`,
     keywords: ["jst", "xh", "battery connector", "wire to board", "2.5mm", "b2b-xh"],
     pinOffsets: inlinePins(count),
@@ -1194,31 +1218,383 @@ export const ADVANCED_COMPONENT_DEFINITIONS: AdvancedComponentDefinition[] = [
     pinLabelOffset: {dx: 0, dy: -0.62}
   },
   {
-    // A 2.0 mm 2x10 castellated pad row broken out to two 2.54 mm rows, so a 2.0 mm module (an
-    // LR2021 carrier) can be soldered onto a perfboard: the adapter's own PCB spans the pitch, and
-    // the board only ever sees 2.54 mm. Pins go round a ribbon header's way, odd down one row.
-    id: "castellated-adapter-2x10", refPrefix: "J", category: "modules", name: "Castellated Adapter (2.0 mm 2x10 to 2.54 mm)", fallbackLabel: "ADP",
-    keywords: ["castellated", "adapter", "2.0 mm", "2 mm pitch", "2x10", "20 pin", "ribbon", "header", "lr2021", "module", "breakout"],
+    // The Waveshare Core2021-HF-M breakout actually bought (SKU 34523): the LR2021 radio on a
+    // 22 x 19 mm board with 2.54 mm header pins soldered along its two long edges, 8 a side 15.24 mm
+    // apart, plus the two antenna pins. It replaced the bare 2.0 mm module and its adapter. Pins go
+    // round like a DIP: down one row, then back along the other.
+    id: "core2021-hf-m", refPrefix: "U", category: "modules.wireless", name: "Core2021-HF-M (LR2021, 2.54 mm header)", fallbackLabel: "LR2021",
+    keywords: ["core2021", "core2021-hf", "core2021-hf-m", "lr2021", "waveshare", "lora", "radio", "sub-ghz", "2.4 ghz", "915", "923", "spi", "module", "antenna"],
     pinOffsets: [
-      ...Array.from({length: 10}, (_, i) => ({dx: i, dy: 0})),
-      ...Array.from({length: 10}, (_, i) => ({dx: i, dy: 1})),
+      ...Array.from({length: 8}, (_, i) => ({dx: i, dy: 0})),
+      ...Array.from({length: 8}, (_, i) => ({dx: 7 - i, dy: 6})),
     ],
-    pinLabels: [
-      ...Array.from({length: 10}, (_, i) => `${i * 2 + 1}`),
-      ...Array.from({length: 10}, (_, i) => `${i * 2 + 2}`),
-    ],
+    pinLabels: ["2.4G_ANT", "GND", "DIO11", "DIO8", "DIO7", "NC", "GND", "3V3", "BUSY", "RESET", "MISO", "MOSI", "SCK", "NSS", "GND", "LORA_ANT"],
     pinLabelOffsets: [
-      ...Array.from({length: 10}, () => LABEL_ABOVE_PINS),
-      ...Array.from({length: 10}, () => LABEL_BELOW_PINS),
+      ...Array.from({length: 8}, () => ({dx: 0, dy: 0.62})),
+      ...Array.from({length: 8}, () => ({dx: 0, dy: -0.62})),
     ],
-    noIcon: true, bodyColor: "#1d4ed8", wiresUnder: true,
-    // The module's own 2.0 mm side, drawn at true pitch: two rows of ten, centred on the board.
+    bodyColor: "#1d2f52", wiresUnder: true,
+    // 22 mm across, 19 mm deep: 17.78 mm of pins, 1.0 mm from the top edge and 2.8 mm from the bottom.
+    ...moduleBoard(-0.83, -0.394, 7.83, 7.102)
+  },
+  {
+    // The Waveshare 7.5 inch e-Paper HAT (800 x 480, V2), its driver board exactly as the board is:
+    // 65.0 x 30.5 mm, the panel's 24-pin FPC on the top edge, the GH1.25 9-pin socket on the bottom
+    // edge (drawn in the icon, opening downwards), the two config switches, and four 3 mm mounting
+    // holes. The socket's 9 contacts are this part's pins, PWR BUSY RST DC CS CLK DIN GND VCC, and a
+    // cable's plug pushes into them from below (`connector: "jst"`): nothing is soldered into the
+    // perfboard. The 40-pin Raspberry Pi header on its underside isn't part of this wiring and isn't
+    // modelled.
+    id: "epaper-7in5-hat", iconFile: "epaper-driver-hat-b.svg", refPrefix: "DS", category: "displays", name: "7.5in e-Paper HAT (800x480, GH1.25 9-pin)", fallbackLabel: "EPAPER",
+    keywords: ["epaper", "e-paper", "eink", "waveshare", "7.5", "800x480", "spi", "display", "hat", "driver", "gh1.25", "jst", "9-pin"],
+    pinOffsets: inlinePins(9),
+    pinLabels: ["PWR", "BUSY", "RST", "DC", "CS", "CLK", "DIN", "GND", "VCC"],
+    pinLabelOffset: {dx: 0, dy: 1.2},
+    connector: "jst", front: {side: "down", what: "plug opening"},
+    bodyColor: "#1b3f7d", wiresUnder: true, hidePinMarks: true,
+    // Four 3 mm mounting holes, 3.5 mm from the sides and top edge and 4.0 mm from the bottom.
+    mountingHoles: [
+      {dx: -7.417, dy: -10.0}, {dx: 15.417, dy: -10.0},
+      {dx: -7.417, dy: -0.945}, {dx: 15.417, dy: -0.945},
+    ],
+    mountingHoleDiameter: 1.181,
+    ...moduleBoard(-8.795, -11.378, 16.795, 0.63)
+  },
+  {
+    // INA226 36 V I2C current/voltage monitor board: a 4-pin header (VCC GND SCL SDA) beside the
+    // screw terminal for the shunt leads, about 25 x 15 mm.
+    id: "ina226-module", refPrefix: "U", category: "modules.sensors", name: "INA226 Current Monitor (36 V, I2C)", fallbackLabel: "INA226",
+    keywords: ["ina226", "current", "voltage", "monitor", "i2c", "shunt", "power", "sensor"],
+    pinOffsets: inlinePins(8),
+    pinLabels: ["IN+", "IN-", "VBS", "ALRT", "SCL", "SDA", "GND", "VCC"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#1a4fa0", wiresUnder: true,
+    // Its two big IN+/IN- through-hole pads on the other edge.
+    pads: [{dx: 8.6, dy: -2.6}, {dx: 8.6, dy: -4.2}],
+    padDiameter: 1.18, padHoleDiameter: 0.4,
+    ...moduleBoard(-2.41, -5.31, 9.41, 0.98)
+  },
+  {
+    // 2S Li-ion charger, SKU 2chong2A (8.4 V out, 1.1 A charge, input DC 3-6 V): six solder pads,
+    // battery B+ B- (and the pack's midpoint), the 8.4 V output and the DC input.
+    id: "charger-2s-2a", refPrefix: "U", category: "modules.power", name: "2S Li-ion Charger (2chong2A, 8.4 V, 1.1 A)", fallbackLabel: "2S CHG",
+    keywords: ["charger", "2s", "8.4v", "li-ion", "lithium", "2chong2a", "battery", "charge", "type-c"],
+    // Its two large battery pads, BAT+ over GND on the left edge, and the row of six small edge
+    // pads along the bottom (drawn as pads: the sheet's photo doesn't label them).
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 3}],
+    pinLabels: ["BAT+", "GND"],
+    pinLabelOffset: {dx: 0.7, dy: 0},
+    noIcon: true, bodyColor: "#1c4f9c", wiresUnder: true,
+    pads: Array.from({length: 6}, (_, i) => ({dx: 2.5 + i, dy: 4.6})),
+    padDiameter: 0.6, padHoleDiameter: 0.3,
+    ...moduleBoard(-3.5, -1.0, 8.31, 4.51)
+  },
+  {
+    // 2S Li-ion BMS protection board, 8.4 V, 10 A, balanced: pack side B+ BM B- and the protected
+    // output P+ P-, on a board about 35 x 20 mm.
+    id: "bms-2s-10a", refPrefix: "U", category: "modules.power", name: "2S Li-ion BMS (8.4 V, 10 A, balanced)", fallbackLabel: "BMS",
+    keywords: ["bms", "protection", "2s", "8.4v", "balance", "li-ion", "battery"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 7}, {dx: 11, dy: 0}, {dx: 11, dy: 7}],
+    pinLabels: ["B-", "B+", "P-", "P+"],
+    pinLabelOffsets: [{dx: 0.6, dy: 0}, {dx: 0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0}],
+    noIcon: true, bodyColor: "#1f6a4f", wiresUnder: true,
+    ...moduleBoard(-0.74, -0.39, 11.74, 7.79)
+  },
+  {
+    // 5 V 3 A buck-boost module (3-15 V in, 5 A board): IN+ IN- OUT+ OUT- on a board about 25 x 17 mm.
+    id: "buck-boost-5v-3a", refPrefix: "U", category: "modules.power", name: "Buck-Boost Converter (5 V, 3 A)", fallbackLabel: "5V BB",
+    keywords: ["buck-boost", "buck boost", "5v", "3a", "converter", "dc-dc", "power", "regulator"],
+    pinOffsets: [
+      {dx: 0, dy: 0}, {dx: 0, dy: 10}, {dx: 13, dy: 0}, {dx: 13, dy: 10}, {dx: 13, dy: 5},
+    ],
+    pinLabels: ["OUT+", "VIN+", "OUT-", "VIN-", "EN"],
+    pinLabelOffsets: [
+      {dx: 0.6, dy: 0}, {dx: 0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0},
+    ],
+    noIcon: true, bodyColor: "#1c4f9c", wiresUnder: true,
+    ...moduleBoard(-0.59, -0.79, 13.59, 11.02)
+  },
+  {
+    // USB-A female to 2.54 breakout, 5 V 2 A panel socket on a small board: VBUS D- D+ GND.
+    id: "usb-a-breakout", refPrefix: "J", category: "connectors", name: "USB-A Female Breakout (5 V, 2.54 mm)", fallbackLabel: "USB-A",
+    keywords: ["usb-a", "usb a", "usb", "type-a", "breakout", "5v", "power", "socket"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 0, dy: 1}, {dx: 0, dy: 2}, {dx: 0, dy: 3}],
+    pinLabels: ["VBUS", "D-", "D+", "GND"],
+    pinLabelOffset: {dx: 0.55, dy: 0},
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: true,
+    ...moduleBoard(-4.0, -1.45, 3.87, 4.45)
+  },
+  {
+    // Low-voltage MOSFET switch module, 3.3 V logic, 5 A: VIN GND SIG OUT.
+    id: "mosfet-switch-module", refPrefix: "Q", category: "modules.power", name: "MOSFET Switch Module (3.3 V logic, 5 A)", fallbackLabel: "MOS",
+    keywords: ["mosfet", "switch", "module", "3.3v", "logic", "load", "driver", "5a"],
+    pinOffsets: [
+      {dx: 0, dy: 0}, {dx: 0, dy: 6}, {dx: 10, dy: 0}, {dx: 10, dy: 6}, {dx: 10, dy: 3},
+    ],
+    pinLabels: ["VIN+", "VIN-", "OUT+", "OUT-", "SIG"],
+    pinLabelOffsets: [
+      {dx: 0.6, dy: 0}, {dx: 0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0},
+    ],
+    noIcon: true, bodyColor: "#23364f", wiresUnder: true,
+    ...moduleBoard(-0.9, -0.9, 11.1, 7.1)
+  },
+  {
+    // PMOS load switch module for the phone 5 V output, 3.3 V logic: VIN GND SIG OUT.
+    id: "pmos-switch-module", refPrefix: "Q", category: "modules.power", name: "PMOS Load Switch Module (3.3 V logic)", fallbackLabel: "PMOS",
+    keywords: ["pmos", "load switch", "module", "3.3v", "logic", "phone", "5v"],
+    pinOffsets: [
+      {dx: 0, dy: 0}, {dx: 0, dy: 6}, {dx: 10, dy: 0}, {dx: 10, dy: 6}, {dx: 10, dy: 3},
+    ],
+    pinLabels: ["VIN+", "VIN-", "OUT+", "OUT-", "SIG"],
+    pinLabelOffsets: [
+      {dx: 0.6, dy: 0}, {dx: 0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0}, {dx: -0.6, dy: 0},
+    ],
+    noIcon: true, bodyColor: "#23364f", wiresUnder: true,
+    ...moduleBoard(-0.9, -0.9, 11.1, 7.1)
+  },
+  {
+    // 2.54 mm pogo pin pair for the dock's 5 V: two pins on a 2.54 mm pitch.
+    id: "pogo-2p", refPrefix: "J", category: "connectors", name: "Pogo Pin Pair (2P, 2.54 mm)", fallbackLabel: "POGO",
+    keywords: ["pogo", "spring pin", "dock", "2p", "2.54", "connector", "5v"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["5V", "GND"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: true,
+    ...moduleBoard(-0.484, -0.787, 1.484, 0.787)
+  },
+  {
+    // 5 A blade fuse in an inline holder with leads: the fuse holder sits off the board's copper,
+    // its two leads on adjacent holes.
+    id: "blade-fuse-holder-5a", refPrefix: "F", category: "passives.protection", name: "Blade Fuse + Inline Holder (5 A)", fallbackLabel: "FUSE",
+    keywords: ["fuse", "blade fuse", "holder", "inline", "5a", "protection"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 2, dy: 0}],
+    pinLabels: ["1", "2"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: true,
+    ...moduleBoard(-6.48, -3.54, 8.48, 3.54)
+  },
+  {
+    // 23 mm 12 V piezo buzzer (HND-2312), its two leads on 5.08 mm.
+    id: "buzzer-23mm", refPrefix: "BZ", category: "sensors", name: "Piezo Buzzer (23 mm, 12 V)", fallbackLabel: "BZ23",
+    keywords: ["buzzer", "piezo", "23mm", "12v", "hnd-2312", "alarm", "sound"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 2, dy: 0}],
+    pinLabels: ["+", "-"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#15181c", wiresUnder: true,
+    ...moduleBoard(-3.53, -4.53, 5.53, 4.53)
+  },
+  {
+    // USB-C 16P breakout with 5.1 kOhm CC pull-downs: VBUS GND D+ D-.
+    id: "usb-c-16p-breakout", refPrefix: "J", category: "connectors", name: "USB-C 16P Breakout (5.1 kOhm CC)", fallbackLabel: "USB-C",
+    keywords: ["usb-c", "type-c", "16p", "breakout", "5.1k", "cc", "power", "connector"],
+    pinOffsets: inlinePins(4),
+    pinLabels: ["VBUS", "GND", "D+", "D-"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: true,
+    ...moduleBoard(-2.44, -4.92, 5.44, 0.98)
+  },
+  {
+    // TF/microSD socket to DIP adapter board: the card socket's six pins brought out DIP-like.
+    id: "tf-to-dip-adapter", refPrefix: "J", category: "modules.storage", name: "TF/microSD to DIP Adapter", fallbackLabel: "TF-DIP",
+    keywords: ["tf", "microsd", "sd", "card", "dip", "adapter", "socket"],
+    pinOffsets: inlinePins(9),
+    pinLabels: ["SD-CD", "DAT1", "DAT0", "VSS", "CLK", "VDD", "CMD", "DAT3", "DAT2"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#1f6a4f", wiresUnder: true,
+    ...moduleBoard(-1.91, -0.79, 9.91, 9.06)
+  },
+  {
+    // SMD parts and their carriers, off-board parts and the RF chain. The SMD packages have no
+    // leads to reach a perfboard, so each is modelled on the carrier it is actually soldered to
+    // (or, for a two-pad part, across two neighbouring holes), with its pads at their true pitch.
+    // 21700 pair: two cells spot-welded nose to tail (~21.5 mm pitch, 8 holes on this grid), the
+    // pack's tabs on the end cells.
+    id: "battery-21700-2s", refPrefix: "BT", category: "batteries", name: "21700 Cell Pair (2S, 8.4 V)", fallbackLabel: "2S 21700",
+    keywords: ["21700", "li-ion", "battery", "cell", "2s", "8.4v", "pack"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 8, dy: 0}],
+    pinLabels: ["B+", "B-"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: true,
+    ...moduleBoard(-9.82, -8.46, 17.82, 8.46)
+  },
+  {
+    // The spot-welded nickel strip between the cells: 0.2 mm steel, 15 mm wide, one length per
+    // series joint; its two ends on neighbouring holes (the real 21.5 mm pitch is 8 holes here).
+    id: "nickel-strip-2s", refPrefix: "NS", category: "batteries", name: "Nickel Strip (2S series link)", fallbackLabel: "Ni",
+    keywords: ["nickel", "strip", "spot weld", "battery tab", "busbar", "2s"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 8, dy: 0}],
+    pinLabels: ["1", "2"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#8a8f96", wiresUnder: true,
+    ...moduleBoard(-0.23, -2.95, 8.23, 2.95)
+  },
+  {
+    // 10 mOhm, 1 %, 1 W 2512 shunt: soldered across two neighbouring holes, its pads at the
+    // package's 6.3 x 3.2 mm body.
+    id: "shunt-2512-10mohm", refPrefix: "RS", category: "passives.resistors", name: "Shunt Resistor (10 mOhm, 2512)", fallbackLabel: "R010",
+    keywords: ["shunt", "current sense", "2512", "10mohm", "0.01", "ina226", "resistor"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["1", "2"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#3a3f46", wiresUnder: false,
+    ...moduleBoard(-0.74, -0.63, 1.74, 0.63)
+  },
+  {
+    // SS54 Schottky, SMB package: two pads, soldered across two neighbouring holes on the solar lead.
+    id: "ss54-schottky", refPrefix: "D", category: "semiconductors.diodes", name: "Schottky Diode (SS54, SMB)", fallbackLabel: "SS54",
+    keywords: ["schottky", "ss54", "smb", "diode", "solar", "5a", "40v"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["A", "K"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#2b2f36", wiresUnder: false, symbol: "diode",
+    ...moduleBoard(-0.35, -0.512, 1.35, 0.512)
+  },
+  {
+    // 100 pF DC block: an 0805 capacitor across two neighbouring holes in the RF path.
+    id: "dc-block-100pf", refPrefix: "C", category: "passives.capacitors", name: "DC Block (100 pF, 0805)", fallbackLabel: "100p",
+    keywords: ["dc block", "100pf", "0805", "capacitor", "rf", "pe42641"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["1", "2"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#8a6d3b", wiresUnder: false, symbol: "capacitor",
+    ...moduleBoard(-0.106, -0.246, 1.106, 0.246)
+  },
+  {
+    // QFN-16 to DIP adapter: the PE42641's 0.5 mm QFN pads fanned out to two 8-pin rows 2.54 mm
+    // apart, on a 20 x 20 mm carrier. Pads are at their true 0.5 mm pitch; no traces are drawn
+    // (the real adapter's are on its underside).
+    id: "qfn-adapter-16", refPrefix: "J", category: "connectors", name: "QFN-16 to DIP Adapter (0.5 mm)", fallbackLabel: "QFN16",
+    keywords: ["qfn", "adapter", "0.5mm", "16-pin", "breakout", "pe42641", "rf"],
+    pinOffsets: [
+      ...Array.from({length: 8}, (_, i) => ({dx: i, dy: 0})),
+      ...Array.from({length: 8}, (_, i) => ({dx: 7 - i, dy: 6})),
+    ],
+    pinLabels: Array.from({length: 16}, (_, i) => `${i + 1}`),
+    pinLabelOffsets: [
+      ...Array.from({length: 8}, () => ({dx: 0, dy: 0.62})),
+      ...Array.from({length: 8}, () => ({dx: 0, dy: -0.62})),
+    ],
+    noIcon: true, bodyColor: "#1f6a4f", wiresUnder: true,
+    // The QFN pads, at 0.5 mm pitch round a 4 mm body centred on the carrier.
     pads: [
-      ...Array.from({length: 10}, (_, i) => ({dx: 0.9567 + i * (2 / 2.54), dy: 0.1})),
-      ...Array.from({length: 10}, (_, i) => ({dx: 0.9567 + i * (2 / 2.54), dy: 0.8874})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + (i - 1.5) * (0.5 / 2.54), dy: 3 - 2 / 2.54})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + 2 / 2.54, dy: 3 + (i - 1.5) * (0.5 / 2.54)})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + (1.5 - i) * (0.5 / 2.54), dy: 3 + 2 / 2.54})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 - 2 / 2.54, dy: 3 + (1.5 - i) * (0.5 / 2.54)})),
     ],
-    padDiameter: 0.4,
-    ...moduleBoard(-0.45, -0.6, 9.45, 1.6)
+    padDiameter: 0.15,
+    ...moduleBoard(-0.437, -0.937, 7.437, 6.937)
+  },
+  {
+    // PE42641 SP4T RF switch, QFN-16: its pads land on the QFN adapter's pads, so it may only be
+    // placed on one. Art only, like the module on its adapter.
+    id: "rf-switch-pe42641", refPrefix: "U", category: "modules.wireless", name: "RF Switch (PE42641, SP4T, QFN-16)", fallbackLabel: "PE42641",
+    keywords: ["rf switch", "pe42641", "sp4t", "qfn", "antenna", "915", "rf"],
+    pinOffsets: [],
+    noIcon: true, bodyColor: "#15181c", stacked: true,
+    pads: [
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + (i - 1.5) * (0.5 / 2.54), dy: 3 - 2 / 2.54})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + 2 / 2.54, dy: 3 + (i - 1.5) * (0.5 / 2.54)})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 + (1.5 - i) * (0.5 / 2.54), dy: 3 + 2 / 2.54})),
+      ...Array.from({length: 4}, (_, i) => ({dx: 3.5 - 2 / 2.54, dy: 3 + (1.5 - i) * (0.5 / 2.54)})),
+    ],
+    padDiameter: 0.14,
+    mountsOn: {
+      definitionId: "qfn-adapter-16", count: 1, on: "pads", tolerance: 0.05,
+      message: "Put a QFN-16 adapter here first",
+    },
+    ...moduleBoard(3.5 - 2 / 2.54, 3 - 2 / 2.54, 3.5 + 2 / 2.54, 3 + 2 / 2.54)
+  },
+  {
+    // PE4259 SPDT RF switch (SOT-363) on its little carrier: 6 pins, V1 V2 GND and the RFC/RF1/RF2
+    // RF ports, on a 10 x 8 mm board.
+    id: "rf-switch-pe4259", refPrefix: "U", category: "modules.wireless", name: "RF Switch (PE4259, SPDT, SOT-363 board)", fallbackLabel: "PE4259",
+    keywords: ["rf switch", "pe4259", "spdt", "sot-363", "antenna", "915", "rf"],
+    pinOffsets: [
+      ...Array.from({length: 3}, (_, i) => ({dx: i, dy: 0})),
+      ...Array.from({length: 3}, (_, i) => ({dx: 2 - i, dy: 2})),
+    ],
+    pinLabels: ["RFC", "RF1", "RF2", "V1", "V2", "GND"],
+    pinLabelOffsets: [
+      ...Array.from({length: 3}, () => ({dx: 0, dy: 0.62})),
+      ...Array.from({length: 3}, () => ({dx: 0, dy: -0.62})),
+    ],
+    noIcon: true, bodyColor: "#1f6a4f", wiresUnder: true,
+    ...moduleBoard(-0.97, -0.575, 2.97, 2.575)
+  },
+  {
+    // FPC 915 MHz antenna, 95 x 14 mm, adhesive-backed, tail under 10 cm: one feed pin, placed off
+    // the board with a lead from it to the module's antenna pin.
+    id: "fpc-915-95x14", refPrefix: "E", category: "antennae", name: "FPC Antenna (915 MHz, 95 x 14 mm)", fallbackLabel: "FPC95",
+    keywords: ["antenna", "fpc", "915", "923", "as923", "adhesive", "flex", "rf"],
+    pinOffsets: [{dx: 0, dy: 0}],
+    pinLabels: ["FEED"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#b58a3a", wiresUnder: true,
+    ...moduleBoard(-0.5, -2.75, 36.9, 2.75)
+  },
+  {
+    // FPC 915 MHz antenna, 45 x 10 mm, for the top bezel: one feed pin, off the board.
+    id: "fpc-915-45x10", refPrefix: "E", category: "antennae", name: "FPC Antenna (915 MHz, 45 x 10 mm)", fallbackLabel: "FPC45",
+    keywords: ["antenna", "fpc", "915", "923", "as923", "adhesive", "flex", "rf"],
+    pinOffsets: [{dx: 0, dy: 0}],
+    pinLabels: ["FEED"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#b58a3a", wiresUnder: true,
+    ...moduleBoard(-0.5, -1.96, 17.2, 1.96)
+  },
+  {
+    // SMA female bulkhead jack, 4-hole flange, solder tail: the centre pin and the flange (ground),
+    // on two neighbouring holes; the body is the 10 mm flange and the barrel.
+    id: "sma-bulkhead-jack", refPrefix: "J", category: "connectors", name: "SMA Female Bulkhead Jack (flange, solder tail)", fallbackLabel: "SMA",
+    keywords: ["sma", "bulkhead", "female", "flange", "antenna", "connector", "rf"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["CTR", "GND"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#9aa0a6", wiresUnder: true,
+    ...moduleBoard(-2.0, -2.5, 3.0, 2.5)
+  },
+  {
+    // IPEX1 / U.FL jack receptacle, edge-mount: centre pin and ground, on two neighbouring holes.
+    id: "ipex1-jack", refPrefix: "J", category: "connectors", name: "IPEX1 / U.FL Jack (edge mount)", fallbackLabel: "U.FL",
+    keywords: ["ipex", "u.fl", "ufl", "jack", "receptacle", "antenna", "rf", "connector"],
+    pinOffsets: [{dx: 0, dy: 0}, {dx: 1, dy: 0}],
+    pinLabels: ["CTR", "GND"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#9aa0a6", wiresUnder: true,
+    ...moduleBoard(-0.09, -0.61, 1.09, 0.61)
+  },
+  {
+    // ANT-920 rooftop antenna (optional): 25 cm fibreglass rod on an N-female base, its feed on a
+    // single pin placed off the board.
+    id: "ant-920-rooftop", refPrefix: "E", category: "antennae", name: "Rooftop Antenna (920 MHz, N female, 25 cm)", fallbackLabel: "920",
+    keywords: ["antenna", "rooftop", "920", "923", "n female", "collinear", "rf", "optional"],
+    pinOffsets: [{dx: 0, dy: 0}],
+    pinLabels: ["FEED"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#d8dadd", wiresUnder: true,
+    ...moduleBoard(-3.94, -98.4, 3.94, 0.2)
+  },
+  {
+    // IPEX1/u.FL to solder-pad pigtail, 10 cm of 1.13 mm coax: its solder end on a single pin, the
+    // plug at the other end of the cable. Placed off the board, wired to the module's antenna pad.
+    id: "ipex1-solder-pigtail-10cm", refPrefix: "W", category: "antennae", name: "IPEX1/u.FL to Solder Pigtail (10 cm)", fallbackLabel: "u.FL",
+    keywords: ["pigtail", "ipex", "u.fl", "ufl", "coax", "cable", "antenna", "rf"],
+    pinOffsets: [{dx: 0, dy: 0}],
+    pinLabels: ["SOLDER"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#9aa0a6", wiresUnder: true,
+    ...moduleBoard(-0.2, -39.2, 0.9, 0.2)
+  },
+  {
+    // SMA female bulkhead to solder-pad pigtail, 10 cm: its solder end on a single pin.
+    id: "sma-solder-pigtail-10cm", refPrefix: "W", category: "antennae", name: "SMA Female to Solder Pigtail (10 cm)", fallbackLabel: "SMA",
+    keywords: ["pigtail", "sma", "coax", "cable", "antenna", "rf", "bulkhead"],
+    pinOffsets: [{dx: 0, dy: 0}],
+    pinLabels: ["SOLDER"],
+    pinLabelOffset: LABEL_BELOW_PINS,
+    noIcon: true, bodyColor: "#9aa0a6", wiresUnder: true,
+    ...moduleBoard(-0.2, -39.2, 0.9, 0.2)
   },
 ];
 

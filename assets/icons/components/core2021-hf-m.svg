@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190">
+  <rect x="0.8" y="0.8" width="218.4" height="188.4" rx="3" fill="#1d2f52" stroke="#101a30" stroke-width="1.6"/>
+  <rect x="6" y="6" width="208" height="9" rx="1" fill="#14161a"/>
+  <rect x="6" y="175" width="208" height="9" rx="1" fill="#14161a"/>
+  <rect x="18" y="24" width="164" height="132" rx="3" fill="#c9ced4" stroke="#8e949c" stroke-width="1.5"/>
+  <rect x="21" y="27" width="158" height="126" rx="2" fill="none" stroke="#b3b9c1" stroke-width="1"/>
+  <text x="100" y="96" font-family="sans-serif" font-size="12" font-weight="700" fill="#7c828a" text-anchor="middle" letter-spacing="1.5">Core2021-HF</text>
+  <text x="100" y="112" font-family="sans-serif" font-size="9" fill="#8f959d" text-anchor="middle" letter-spacing="1">LR2021</text>
+  <rect x="186" y="24" width="26" height="132" rx="2" fill="#15223c"/>
+  <circle cx="10" cy="181" r="2" fill="#f2f4f7"/>
+</svg>

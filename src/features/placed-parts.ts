@@ -11,6 +11,7 @@ import {RequirementsState} from "../state/RequirementsState";
 import {includeRequiredComponents} from "../project-file/requirements";
 import {reportUsage} from "./analytics";
 import {straddlesEdge} from "./off-board";
+import {mountProblem} from "./mounting";
 
 // Stacking group of each kind within PartState.parts.
 const KIND_ORDER: Record<Part["kind"], number> = {"ic": 0, "standard-component": 1, "advanced-component": 2};
@@ -58,7 +59,7 @@ function requireParts(parts: Part[]): IChange | undefined {
 // the board's edge, some pins on it and some off (off-board.ts). `ref`: the ref it should have,
 // when it's free (a part from the To place list keeps its schematic's).
 export function placePart(part: Part, ref?: string): boolean {
-  if (straddlesEdge(part)) return false;
+  if (straddlesEdge(part) || mountProblem(part)) return false;
   giveRef(part, ref);
   addToBoard(part);
   SelectionState.current = {kind: "part", part};

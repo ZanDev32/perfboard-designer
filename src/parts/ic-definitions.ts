@@ -467,7 +467,7 @@ export const IC_DEFINITIONS: IcDefinition[] = [
   },
   // Espressif ESP32-S3-DevKitC-1: 0.9" between rows, 22 pins per side. Antenna at the top.
   {
-    id: "esp32-s3-devkitc", category: "modules.dev-boards", name: "ESP32-S3 DevKitC-1", keywords: ["esp32-s3", "esp32", "esp", "espressif", "wifi", "bluetooth"],
+    id: "esp32-s3-devkitc", category: "modules.dev-boards", name: "ESP32-S3 DevKitC-1", keywords: ["esp32-s3", "esp32", "esp", "espressif", "wifi", "bluetooth", "n16r8", "devkitc"],
     widthPin: 10, heightPin: 22,
     wiresUnder: true,
     pinDescription: dualRowPins(

@@ -508,7 +508,7 @@ turned (`transposedPinNames()`). Rails and polarity go by a part's own marks (`p
 `pin-names`) and by the MCP server's `update_part` `pinNames`. Only the placed part is renamed.
 
 **Part geometry** is worked out once, in grid units, in `src/parts/part-geometry.ts`:
-`advancedPartShape()` (a fixed-pin part's pins, covered holes, the fine-pitch `pads` it draws, outline, icon anchor, body box),
+`advancedPartShape()` (a fixed-pin part's pins, covered holes, the fine-pitch `pads` it draws (a `padHoleDiameter` makes one a plated through-hole) and its `mountingHoles`, outline, icon anchor, body box),
 `advancedPinOffsets()` (its pins before rotation) and `icPins()` (a chip's pins in DIP order, with
 their side). Everything uses it — `src/project-file/pin-positions.ts` (nets, MCP),
 `src/board-render/artists/advanced-geometry.ts` (the same in drawing px, for the drawing and
@@ -748,7 +748,7 @@ undoable `move`).
 Nets panel, the project PDF's Checks and the MCP server's `validate_project` report the same
 problems at the same level. An error makes the board wrong (two parts' pins in one hole, but for a
 part plugged into female headers; a part off the board or unknown); a warning is a likely mistake
-(two parts' leads in one hole, overlapping bodies, duplicate wires, a wire end in an empty or cut
+(two parts' leads in one hole, overlapping bodies (but a `stacked` definition, a module on its adapters), duplicate wires, a wire end in an empty or cut
 hole, a pin in a cut hole, two plugs on one pin, a part shorted out, supply rails shorted, a part in
 backwards, IC pins and two-lead parts' leads connected to nothing, wires connecting no pins, jumpers on one net stating different widths (one that states none is unconstrained, not taken as the run's width), a wire
 running under a part's body that sits flush (a chip not in female headers, or a definition saying `wiresUnder: false`), where a definition's `wiresUnder`

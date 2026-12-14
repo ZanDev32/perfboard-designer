@@ -2,6 +2,7 @@ import {LineState} from "../state/LineState";
 import {HistoryState} from "../state/HistoryState";
 import {redrawCanvas} from "./draw-canvas";
 import {removePart, takeOffBoard} from "./placed-parts";
+import {refusesRemoval} from "./attached-parts";
 import {SelectionState} from "../state/SelectionState";
 import {PartState} from "../state/PartState";
 import type {Part} from "../interfaces/placed-part.interface";
@@ -12,6 +13,7 @@ import type {IChange} from "../interfaces/change.interface";
 // Returns whether anything was on the board to take off. Last on the board first, so undo (which
 // replays them backwards, putting each back on top) brings them back in their order.
 export function deleteItems(parts: Part[], lines: ILine[]): boolean {
+  if (refusesRemoval(parts)) return false;
   const changes: IChange[] = [];
   const last = <T>(list: T[]) => (a: T, b: T) => list.indexOf(b) - list.indexOf(a);
   lines = [...lines].sort(last(LineState.lines));
@@ -41,6 +43,7 @@ export function deleteSelection() {
     return;
   }
   const part = SelectionState.part;
+  if (part && refusesRemoval([part])) return;
   if (part && removePart(part)) {
     redrawCanvas();
     return;

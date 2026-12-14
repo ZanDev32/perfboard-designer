@@ -1,4 +1,4 @@
-import {Group, Vector3} from "three";
+import {CircleGeometry, Group, Mesh, RingGeometry, Vector3} from "three";
 import {AdvancedComponentDefinition} from "../../parts/advanced-component-definitions";
 import {LEAD_TIP_Y, PITCH, SceneKit} from "../scene-kit";
 import {addTopLabel, bodyBounds} from "./part-geometry";
@@ -31,10 +31,49 @@ export function buildCustomModule(kit: SceneKit, def: AdvancedComponentDefinitio
     group.add(joint);
   }
 
-  // Pads the part draws at a finer pitch than the board's: flat copper on its board.
+  // Pads the part draws at a finer pitch than the board's: flat copper on its board, a ring round
+  // its hole when it's a plated-through one.
+  const padDiameter = (def.padDiameter ?? 0.35) * PITCH;
+  const padHole = (def.padHoleDiameter ?? 0) * PITCH;
+  const drill = kit.standard("pad-drill", {color: "#0a170b", roughness: 0.9});
   for (const {dx, dy} of def.pads ?? []) {
-    const size = (def.padDiameter ?? 0.35) * PITCH;
-    group.add(kit.box(size, 0.12, size, gold, new Vector3(dx * PITCH, boardTop + 0.06, dy * PITCH)));
+    const at = new Vector3(dx * PITCH, boardTop + 0.06, dy * PITCH);
+    if (padHole > 0) {
+      const ring = new Mesh(new RingGeometry(Math.max(padHole / 2, 0.01), padDiameter / 2, 20).rotateX(-Math.PI / 2), gold);
+      ring.position.copy(at);
+      group.add(ring);
+      const hole = new Mesh(new CircleGeometry(padHole / 2, 20).rotateX(-Math.PI / 2), drill);
+      hole.position.copy(at).setY(boardTop + 0.07);
+      group.add(hole);
+    } else {
+      group.add(kit.box(padDiameter, 0.12, padDiameter, gold, at));
+    }
+  }
+
+  // The board's copper traces, 1 mm wide masked copper, as flat strips on its face.
+  const traceColor = kit.standard("adapter-trace", {color: "#94bc5d", roughness: 0.6});
+  const trace = (from: Vector3, to: Vector3) => {
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    if (length < 0.01) return;
+    const mesh = kit.box(length, 0.05, 1, traceColor, new Vector3((from.x + to.x) / 2, boardTop + 0.03, (from.z + to.z) / 2));
+    mesh.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+    group.add(mesh);
+  };
+  for (const line of def.traces ?? []) {
+    for (let i = 1; i < line.length; i++) {
+      trace(
+        new Vector3(line[i - 1].dx * PITCH, boardTop + 0.03, line[i - 1].dy * PITCH),
+        new Vector3(line[i].dx * PITCH, boardTop + 0.03, line[i].dy * PITCH),
+      );
+    }
+  }
+
+  // Mounting holes drilled through the board: dark at the top, with the board's cut edge around.
+  const mountingHole = (def.mountingHoleDiameter ?? 0.69) * PITCH;
+  for (const {dx, dy} of def.mountingHoles ?? []) {
+    const hole = new Mesh(new CircleGeometry(mountingHole / 2, 20).rotateX(-Math.PI / 2), drill);
+    hole.position.set(dx * PITCH, boardTop + 0.02, dy * PITCH);
+    group.add(hole);
   }
 
   const bounds = bodyBounds(def);

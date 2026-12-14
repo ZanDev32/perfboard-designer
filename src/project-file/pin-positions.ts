@@ -31,6 +31,8 @@ export interface PartPins {
   // Where the body sits, for overlap checks. Absent for two-lead parts, whose body hangs between
   // their leads and can sit next to anything.
   body?: Box;
+  // A part that sits on other parts (a module soldered onto its adapters): overlap is expected.
+  stacked?: boolean;
 }
 
 const hole = (p: GridPoint): GridPos => [Math.round(p.x), Math.round(p.y)];
@@ -76,6 +78,7 @@ export function partPins(project: Pick<ProjectFile, "placedIcs" | "placedStandar
       pins: shape.pins.map((p, i) => ({pin: i + 1, ...(def.pinLabels?.[i] ? {label: def.pinLabels[i]} : {}), at: hole(p)})),
       coveredHoles: shape.covered.map(hole),
       body: shape.body,
+      ...(def.stacked ? {stacked: true} : {}),
     });
   }
 

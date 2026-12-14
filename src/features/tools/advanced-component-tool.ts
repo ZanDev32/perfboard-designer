@@ -8,6 +8,7 @@ import {placePart} from "../placed-parts";
 import {advancedKey, customPartKey} from "../catalog/catalog-keys";
 import {recordRecentKey} from "../catalog/recent-components";
 import {drawRefusal, previewLook, REFUSED_COLOR, ToolBehavior} from "./tool";
+import {mountProblem} from "../mounting";
 import {ACROSS_EDGE, straddlesEdge} from "../off-board";
 import {applyPlan, commitPlannedTurn, plannedPartPlaced, plannedStatus} from "./planned-part";
 
@@ -90,13 +91,16 @@ export const advancedComponentTool: ToolBehavior<AdvancedComponentTool> = {
     const ghost = ghostAt(tool, hoverDot);
     if (!ghost) return;
     drawPart(painter, {kind: "advanced-component", entry: ghost.serialize()}, previewLook());
+    const unmet = mountProblem(ghost);
     if (straddlesEdge(ghost)) drawRefusal(painter, hoverDot, ACROSS_EDGE);
+    else if (unmet) drawRefusal(painter, hoverDot, unmet);
   },
 
   preview(tool, hoverDot) {
     const ghost = ghostAt(tool, hoverDot);
     if (!ghost) return undefined;
-    return {parts: [{kind: "advanced-component", entry: ghost.serialize()}], ...(straddlesEdge(ghost) ? {ring: {dot: hoverDot, color: REFUSED_COLOR}} : {})};
+    const refused = straddlesEdge(ghost) || !!mountProblem(ghost);
+    return {parts: [{kind: "advanced-component", entry: ghost.serialize()}], ...(refused ? {ring: {dot: hoverDot, color: REFUSED_COLOR}} : {})};
   },
 
   statusText(tool) {

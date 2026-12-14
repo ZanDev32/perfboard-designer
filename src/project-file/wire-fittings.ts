@@ -27,7 +27,10 @@ export interface WireFitting {
   // A screw terminal's: which way its wire opening faces (a step of one hole, [columns, rows]: its
   // definition's `front`, else its bottom edge, turned with it) and how far from the pin's hole the
   // opening is, in holes, out at the body's edge on that side.
+  // A JST socket at a part's edge (its definition gives a `front`): the way its plug slides in,
+  // and the middle of its contacts, where the one plug housing sits.
   facing?: GridPos;
+  socketCenter?: GridPos;
   reach?: number;
 }
 
@@ -54,17 +57,23 @@ export function connectorPins(project: Pick<ProjectFile, "placedAdvancedComponen
     const kind = def?.connector;
     if (!def || !kind) continue;
     const screw = kind === "screw";
+    const edgeJst = kind === "jst" && !!def.front;
     const front = sideStep(def.front?.side ?? "down");
     const turned = rotateOffset(front.dx, front.dy, entry.rotation);
     const facing: GridPos = [turned.x, turned.y];
-    const reach = screw ? Math.max(...(def.bodyOutline ?? def.pinOffsets).map(point => point.dx * front.dx + point.dy * front.dy)) : undefined;
-    advancedPartShape(def, entry).pins.forEach((point, i) => {
+    const reach = screw || edgeJst
+      ? Math.max(...(def.bodyOutline ?? def.pinOffsets).map(point => point.dx * front.dx + point.dy * front.dy))
+      : undefined;
+    const shapePins = advancedPartShape(def, entry).pins;
+    const xs = shapePins.map(point => point.x), ys = shapePins.map(point => point.y);
+    const socketCenter: GridPos = [Math.round((Math.min(...xs) + Math.max(...xs)) / 2), Math.round((Math.min(...ys) + Math.max(...ys)) / 2)];
+    shapePins.forEach((point, i) => {
       const at: GridPos = [Math.round(point.x), Math.round(point.y)];
       // A female header's socket stays what a lead meets there, a part plugged into it or not.
       if (pins.get(key(at))?.kind === "socket") return;
       pins.set(key(at), {
         kind, ref: entry.ref, definitionId: def.id, pin: i + 1, at,
-        ...(screw ? {facing, reach} : {}),
+        ...(screw ? {facing, reach} : edgeJst ? {facing, reach, socketCenter} : {}),
       });
     });
   }

@@ -4,6 +4,7 @@ import {SelectionState} from "../state/SelectionState";
 import {ToolState} from "../state/ToolState";
 import {ViewState} from "../state/ViewState";
 import {isDragging, moveChange, movableParts, shiftItems} from "./component-drag";
+import {partsWithAttachments} from "./mounting";
 import {buildDotIndex} from "./dot-lookup";
 import {redrawCanvas} from "./draw-canvas";
 import {linePoints} from "./line-path";
@@ -23,7 +24,7 @@ export function canNudge(): boolean {
 // moves when any of it would go off the board.
 export function nudgeSelection(cols: number, rows: number) {
   if (!canNudge()) return;
-  const parts = movableParts(SelectionState.parts);
+  const parts = movableParts(partsWithAttachments(SelectionState.parts));
   const lines = SelectionState.lines;
   const partOrigins = parts.map(part => part.getAnchorDots());
   const lineOrigins = lines.map(linePoints);

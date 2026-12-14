@@ -10,6 +10,7 @@ import {Selection, SelectionState} from "../state/SelectionState";
 import {buildDotIndex, dotPositionKey, findNearestDot} from "./dot-lookup";
 import {linePoints, setLinePoints} from "./line-path";
 import {pinsStraddleEdge} from "./off-board";
+import {partsWithAttachments} from "./mounting";
 
 // Moving placed parts by dragging them, hole to hole: one part, or with several things selected,
 // every selected part and wire together. One undoable step either way.
@@ -25,7 +26,7 @@ export function movableParts(parts: Part[]): Part[] {
 
 // Picks up `parts` and `lines` at (x, y). `pressed` is the one item of several that was pressed.
 export function beginDrag(parts: Part[], lines: ILine[], x: number, y: number, pressed?: Selection) {
-  const movable = movableParts(parts);
+  const movable = movableParts(partsWithAttachments(parts));
   if (!movable.length && !lines.length) return;
   const grabDot = findNearestDot(x, y);
   if (!grabDot) return;
